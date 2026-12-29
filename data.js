@@ -2,9 +2,9 @@
    Cada función devuelve una promesa, igual que lo haría un servidor. */
 (function () {
   'use strict';
-  var G = window.G, CLAVE = 'goat-demo-2', memoria = null;
+  var G = window.G, CLAVE = 'goat-demo-3', memoria = null;
   G.DEPORTES = [
-    { id: 'padel', nombre: 'Pádel' }, { id: 'futbol', nombre: 'Fútbol 7' }, { id: 'basquet', nombre: 'Básquet' }, { id: 'voley', nombre: 'Vóley' }, { id: 'pileta', nombre: 'Pileta' }
+    { id: 'padel', nombre: 'Pádel' }, { id: 'basquet', nombre: 'Básquet' }, { id: 'voley', nombre: 'Vóley' }, { id: 'futbol', nombre: 'Fútbol 7' }, { id: 'pileta', nombre: 'Pileta' }
   ];
   G.dep = function (id) { return G.DEPORTES.filter(function (d) { return d.id === id; })[0]; };
   var TODOS = [0, 1, 2, 3, 4, 5, 6];
@@ -23,7 +23,7 @@
   function semilla() {
     var h = G.hoy(), s = {
       v: 1, sembrado: Date.now(),
-      ajustes: { retencion: 120, wa: '5492966840479', waPadel: '5492966754795', ig: 'https://www.instagram.com/goateventosrg/', direccion: 'Comisario General Juan Ángel Pirker 2845, Río Gallegos, Santa Cruz', mapa: '', titulo: '¿Qué jugamos hoy?', bajada: 'Canchas, pileta y planes para toda la familia en Río Gallegos.' },
+      ajustes: { retencion: 120, wa: '5492966840479', waPadel: '5492966754795', ig: 'https://www.instagram.com/goateventosrg/', direccion: 'Comisario General Juan Ángel Pirker 2845, Río Gallegos, Santa Cruz', mapa: '', pago: '', titulo: '¿Qué jugamos hoy?', bajada: 'Canchas, pileta y planes para toda la familia en Río Gallegos.' },
       espacios: [
         { id: 'padel', nombre: 'Cancha de pádel', deportes: ['padel'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 24) },
         { id: 'futbol', nombre: 'Cancha de fútbol 7', deportes: ['futbol'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 23) },
@@ -63,7 +63,7 @@
     while (!lugares(s, 'futbol', h, futbol, futbol + 60)) futbol += 60;
     if (!lugares(s, 'futbol', G.sumar(h, 3), mant, mant + 180)) mant = 1020;
     t('padel', 'padel', 0, p + 60, 'confirmado'); t('padel', 'padel', 1, 1140, 'confirmado'); t('padel', 'padel', 1, 1200, 'confirmado', { origen: 'mostrador' });
-    t('futbol', 'futbol', 0, futbol, 'confirmado'); t('futbol', 'futbol', 1, 1260, 'confirmado', { origen: 'whatsapp' }); t('cubierta', 'basquet', G.ahora() + 20 >= p + 60 ? 1 : 0, p + 60, 'confirmado'); t('cubierta', 'voley', 1, 1140, 'confirmado'); t('pileta', 'pileta', 1, 960, 'confirmado', { personas: 5 });
+    t('futbol', 'futbol', 0, futbol, 'confirmado'); t('futbol', 'futbol', 1, 1260, 'confirmado'); t('cubierta', 'basquet', G.ahora() + 20 >= p + 60 ? 1 : 0, p + 60, 'confirmado'); t('cubierta', 'voley', 1, 1140, 'confirmado'); t('pileta', 'pileta', 1, 960, 'confirmado', { personas: 5 });
     t('cubierta', null, 2, 960, 'confirmado', { fin: 1140, tipo: 'evento', evento: 'ev1', nombre: 'Cumple de Bauti (ejemplo)', origen: 'mostrador' });
     t('futbol', null, 3, mant, 'confirmado', { fin: mant + 180, tipo: 'bloqueo', nombre: 'Mantenimiento', tel: '', origen: 'mostrador' });
     s.inscripciones.push({ id: uid(), codigo: codigo(s), act: 'campus', grupo: 'c2b', edad: 9, nombre: 'Romina (ejemplo)', tel: '2966000201', estado: 'pendiente', creado: Date.now() - 4e6 });
@@ -77,7 +77,7 @@
   }
 
   // ---------- Guardado ----------
-  try { localStorage.removeItem('goat-demo-1'); } catch (e) { /* sin permiso */ }
+  try { localStorage.removeItem('goat-demo-1'); localStorage.removeItem('goat-demo-2'); } catch (e) { /* sin permiso */ }
   function leer() {
     var s = memoria;
     if (!s) { try { s = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { s = null; } }
@@ -282,6 +282,9 @@
         if (!vivo(t) || ((que === 'confirmar' || que === 'rechazar') && t.estado !== 'pendiente')) throw err('cambio');
         if (que === 'confirmar') { t.estado = 'confirmado'; delete t.vence; anotar(s, 'Confirmó el turno', t.codigo); }
         else if (que === 'rechazar') { t.estado = 'rechazado'; anotar(s, 'Rechazó el turno', t.codigo); }
+        // Lo que el equipo ya hizo con cada reserva: avisar, recordar y cobrar.
+        else if (que === 'avisado' || que === 'recordado') { t[que] = Date.now(); anotar(s, que === 'avisado' ? 'Mandó la confirmación' : 'Mandó el recordatorio', t.codigo); }
+        else if (que === 'pago') { t.pago = !t.pago; anotar(s, t.pago ? 'Marcó el turno como pagado' : 'Sacó la marca de pagado', t.codigo); }
         else if (que === 'cancelar') { s.turnos.forEach(function (y) { if (y === t || (t.evento && y.evento === t.evento)) y.estado = 'cancelado'; }); if (t.evento) s.consultas.forEach(function (c) { if (c.evento === t.evento) c.estado = 'cancelada'; }); anotar(s, t.tipo === 'bloqueo' ? 'Sacó un bloqueo' : t.tipo === 'evento' ? 'Canceló el evento y liberó los espacios' : 'Canceló el turno', t.codigo); }
         else if (que === 'mover') {
           if (!fechaOk(x.fecha, 365)) throw err('fecha'); var d = t.fin - t.ini, e = x.espacio || t.espacio; if (t.tipo !== 'turno' || !esp(s, e) || esp(s, e).deportes.indexOf(t.deporte) < 0) throw err('espacio');

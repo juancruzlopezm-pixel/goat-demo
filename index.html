@@ -22,20 +22,17 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preload" href="fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="base.css?v=fbd2972c">
-<link rel="stylesheet" href="web.css?v=fbd2972c">
-<link rel="stylesheet" href="panel.css?v=fbd2972c">
+<link rel="stylesheet" href="base.css?v=629e8188">
+<link rel="stylesheet" href="web.css?v=629e8188">
+<link rel="stylesheet" href="panel.css?v=629e8188">
 </head>
 <body>
 <a class="saltar" href="#turnos">Saltar a los turnos</a>
 <p class="demo">Demostración · sin reservas reales <a href="#panel">Ver el panel</a></p>
 <div class="mundo" id="mundo">
-<header class="cab">
+<header class="cab" id="cab">
   <a class="logo" href="#inicio" aria-label="GOAT, inicio"></a>
-  <nav class="cab-nav" aria-label="Secciones">
-    <a href="#turnos">Turnos</a><a href="#actividades">Actividades</a><a href="#cumples">Cumples y eventos</a><a href="#lugar">El lugar</a><a href="#contacto">Contacto</a>
-  </nav>
-  <button type="button" class="cab-menu" id="abrir-menu" aria-haspopup="dialog"><span>Menú</span></button>
+  <nav class="cab-nav" aria-label="Secciones"><a href="#turnos">Turnos</a><a href="#actividades">Actividades</a><a href="#cumples">Cumples y eventos</a><a href="#goat">GOAT</a></nav>
 </header>
 <main>
   <section class="hero" id="inicio" aria-labelledby="t-inicio">
@@ -44,32 +41,26 @@
       <h1 class="mural" id="t-inicio">¿Qué jugamos hoy?</h1>
       <div class="tablero" id="tablero">
         <p id="bajada">Canchas, pileta y planes para toda la familia en Río Gallegos.</p>
-        <h2 id="tab-tit">Lo próximo libre</h2>
+        <h2 id="tab-tit">Turnos disponibles</h2>
         <div class="tab-turnos" id="tab-turnos"></div>
         <noscript><p>Para ver los turnos libres hace falta JavaScript. Esta es una propuesta: el WhatsApp de GOAT es 2966 840479.</p></noscript>
-        <button type="button" class="btn fucsia" data-turno>Reservar</button>
+        <button type="button" class="btn fucsia" data-turno>Ver todos los horarios</button>
       </div>
     </div>
   </section>
 
   <section class="sec s-turnos" id="turnos" aria-labelledby="t-turnos">
     <div class="cont" id="mios" hidden></div>
-    <div class="cont"><h2 class="gigante" id="t-turnos">Reservá tu cancha</h2><p class="grande">Tocás la hora, dejás tu nombre y ya es tuya.</p></div>
+    <div class="cont"><h2 class="gigante" id="t-turnos">Reservá tu cancha</h2><ol class="pasos"><li>Elegís cancha, día y hora.</li><li>Ponés tu nombre y tu celular.</li><li>Tu turno sale por WhatsApp y GOAT te manda la confirmación.</li></ol></div>
     <div class="deportes" id="deportes" role="group" aria-label="Elegí qué jugás">
-      <button type="button" class="deporte" data-cancha="padel"><img src="fotos/t-padel.webp" width="900" height="1121" alt=""><span><b>Pádel</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="futbol"><img src="fotos/t-futbol.webp" width="900" height="1122" loading="lazy" alt=""><span><b>Fútbol 7</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="basquet"><img src="fotos/t-basquet.webp" width="900" height="1122" loading="lazy" alt=""><span><b>Básquet</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="voley"><img src="fotos/t-voley.webp" width="900" height="1122" loading="lazy" alt=""><span><b>Vóley</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="pileta"><img src="fotos/t-pileta.webp" width="900" height="1125" loading="lazy" alt=""><span><b>Pileta</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="padel" style="--r:0.8021"><img src="fotos/t-padel.webp" width="900" height="1122" alt=""><span><b>Pádel</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="basquet" style="--r:0.8000"><img src="fotos/t-basquet.webp" width="900" height="1125" loading="lazy" alt=""><span><b>Básquet</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="voley" style="--r:0.8738"><img src="fotos/t-voley.webp" width="900" height="1030" loading="lazy" alt=""><span><b>Vóley</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="futbol" style="--r:0.7972"><img src="fotos/t-futbol.webp" width="900" height="1129" loading="lazy" alt=""><span><b>Fútbol 7</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="pileta" style="--r:0.7438"><img src="fotos/t-pileta.webp" width="900" height="1210" loading="lazy" alt=""><span><b>Pileta</b> <small></small></span></button>
     </div>
     <div class="cont agenda">
       <div class="elige"><h3 id="agenda-de"></h3><div id="t-dias"></div><div id="t-horas"></div></div>
-      <aside class="por-wa">
-        <h3>¿Preferís escribir?</h3>
-        <p>El WhatsApp también reserva. Contesta en el momento, a cualquier hora, con los mismos horarios de acá.</p>
-        <div class="muestra" aria-hidden="true"><p class="globo mio">tenés pádel mañana a la noche?</p><p class="globo">¡Hola! Sí. ¿Cuál te guardo?</p><p class="globo mio">la de las 21</p></div>
-        <button type="button" class="btn negro" data-chat>Reservar por WhatsApp</button>
-      </aside>
     </div>
   </section>
 
@@ -81,8 +72,15 @@
     <div class="cont"><h2 class="gigante" id="t-cumples">Cumples y eventos</h2><p class="grande">Contanos la fecha y cuántos van. GOAT te pasa la propuesta.</p><div class="afiches" id="eventos"></div></div>
   </section>
 
-  <section class="sec con-pared s-lugar" id="lugar" aria-labelledby="t-lugar">
-    <div class="cont"><h2 class="gigante mural" id="t-lugar">Así es GOAT</h2>
+  <section class="sec con-pared s-lugar" id="goat" aria-labelledby="t-lugar">
+    <div class="cont"><h2 class="gigante mural" id="t-lugar">Razones para festejar en GOAT</h2>
+      <div class="razones">
+        <img src="fotos/r-predio.webp" width="900" height="1135" loading="lazy" alt="Predio cerrado y parquizado: el complejo de GOAT visto desde arriba">
+        <img src="fotos/r-pileta.webp" width="900" height="1133" loading="lazy" alt="Pileta climatizada: chicos jugando en el agua">
+        <img src="fotos/r-futbol.webp" width="900" height="1133" loading="lazy" alt="Cancha de fútbol 7: dos chicos corren detrás de la pelota">
+        <img src="fotos/r-inflables.webp" width="900" height="1133" loading="lazy" alt="Los mejores inflables, armados en la cancha techada">
+      </div>
+      <h3 class="mural sub">Y así se juega</h3>
       <div class="galeria">
         <figure class="ancha"><img src="fotos/cancha-celeste.webp" width="900" height="1122" loading="lazy" alt="La cancha cubierta, con el piso fucsia y celeste y el mural de GOAT al fondo"><figcaption>La cancha cubierta</figcaption></figure>
         <figure><video src="fotos/padel.mp4" poster="fotos/padel.jpg" width="528" height="704" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><figcaption>Un saque en la cancha de pádel</figcaption></figure>
@@ -97,13 +95,14 @@
   <section class="sec s-contacto" id="contacto" aria-labelledby="t-contacto">
     <div class="cont datos">
       <div><h2 class="gigante" id="t-contacto">Te esperamos</h2><p class="grande" id="direccion"></p><a class="btn negro" id="mapa" target="_blank" rel="noopener">Cómo llegar</a>
+        <button type="button" class="btn verde-wa" data-wa="menu"><i class="wa" aria-hidden="true"></i>Escribir por WhatsApp</button>
         <ul class="contacto">
           <li><button type="button" data-wa="general">Turnos y consultas <b id="n-general"></b></button></li>
           <li><button type="button" data-wa="padel">Clases de pádel <b id="n-padel"></b></button></li>
           <li><a id="ig" target="_blank" rel="noopener">Instagram <b>@goateventosrg</b></a></li></ul></div>
       <div class="dudas"><h3>Antes de venir</h3>
-        <details><summary>¿Cuándo queda confirmado mi turno?</summary><p>En el momento en que lo reservás. No hace falta esperar respuesta.</p></details>
-        <details><summary>¿Cómo cambio o cancelo?</summary><p>Tu turno te queda arriba de todo, en esta página, con los botones para cambiarlo o cancelarlo. También podés pedirlo por WhatsApp.</p></details>
+        <details><summary>¿Cuándo queda confirmado mi turno?</summary><p>El horario queda a tu nombre en el momento en que lo reservás. Después GOAT te manda por WhatsApp la confirmación y cómo pagar.</p></details>
+        <details><summary>¿Cómo cambio o cancelo?</summary><p>Tu turno te queda arriba de todo, en esta página, con los botones para cambiarlo o cancelarlo. También podés escribir por WhatsApp.</p></details>
         <details><summary>¿Y si el grupo de mi hijo está completo?</summary><p>Podés anotarlo en la lista de espera. Si se libera una vacante, GOAT te escribe.</p></details>
         <details><summary>¿Puedo anotar a dos hermanos juntos?</summary><p>Sí. Cada uno va al grupo de su edad y te respondemos por separado.</p></details>
       </div>
@@ -112,9 +111,8 @@
 </main>
 </div>
 <footer class="pie"><picture><source media="(min-width: 900px)" srcset="fotos/pie-ancho.webp" width="2016" height="868"><img src="fotos/pie-alto.webp" width="860" height="1520" loading="lazy" alt="El mural de GOAT: una cabra con anteojos y la frase Greatest of all time"></picture><div class="cont"><p>GOAT, Espacio Recreativo y Deportivo. Río Gallegos.</p><p class="pie-demo">Propuesta de página, no es el sitio oficial. Los turnos, cupos y personas que ves son de ejemplo.</p><div class="pie-links"><button type="button" class="priv" data-privacidad>Cómo cuidamos tus datos</button><a href="#panel">Ingreso de recepción</a></div></div></footer>
-<div class="barra" id="barra"><button type="button" class="btn fucsia" data-turno>Reservar</button><button type="button" class="btn" data-chat>WhatsApp</button></div>
+<button type="button" class="flota-wa" id="flota" data-wa="menu" aria-label="Escribir por WhatsApp"></button>
 <dialog class="hoja" id="hoja" aria-labelledby="hoja-tit"><div class="hoja-in" id="hoja-in"></div></dialog>
-<dialog class="menu" id="menu" aria-label="Menú"><button type="button" class="cerrar-menu" aria-label="Cerrar el menú"></button><nav><a href="#turnos">Turnos</a><a href="#actividades">Actividades</a><a href="#cumples">Cumples y eventos</a><a href="#lugar">El lugar</a><a href="#contacto">Contacto</a></nav></dialog>
 <div class="panel" id="panel" hidden>
   <header class="p-cab"><span class="p-logo" aria-hidden="true"></span><div class="p-quien"><label for="p-rol">Entraste como</label><select id="p-rol"><option>Recepción</option><option>Administración</option><option>Contenidos</option></select></div><button type="button" class="btn turquesa" id="p-salir">Ver la web</button></header>
   <p class="p-demo">Demostración · sin reservas reales</p>
@@ -122,15 +120,15 @@
   <nav class="p-tabs" id="p-tabs" aria-label="Secciones del panel"></nav>
   <p class="p-aviso" id="p-aviso" role="status"></p>
 </div>
-<script src="gsap.min.js?v=fbd2972c" defer></script>
-<script src="nucleo.js?v=fbd2972c" defer></script>
-<script src="logo.js?v=fbd2972c" defer></script>
-<script src="data.js?v=fbd2972c" defer></script>
-<script src="escena.js?v=fbd2972c" defer></script>
-<script src="chicos.js?v=fbd2972c" defer></script>
-<script src="chat.js?v=fbd2972c" defer></script>
-<script src="web.js?v=fbd2972c" defer></script>
-<script src="panel.js?v=fbd2972c" defer></script>
-<script src="inicio.js?v=fbd2972c" defer></script>
+<script src="gsap.min.js?v=629e8188" defer></script>
+<script src="nucleo.js?v=629e8188" defer></script>
+<script src="logo.js?v=629e8188" defer></script>
+<script src="data.js?v=629e8188" defer></script>
+<script src="escena.js?v=629e8188" defer></script>
+<script src="chicos.js?v=629e8188" defer></script>
+<script src="pintura.js?v=629e8188" defer></script>
+<script src="web.js?v=629e8188" defer></script>
+<script src="panel.js?v=629e8188" defer></script>
+<script src="inicio.js?v=629e8188" defer></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
   var llaves = null;
   G.mios = { lista: function () { return lee('goat-mios', llaves || []); }, sumar: function (k) { var l = G.mios.lista(); if (l.indexOf(k) < 0) l.push(k); llaves = l.slice(-20); anota('goat-mios', llaves); }, sacar: function (k) { llaves = G.mios.lista().filter(function (x) { return x !== k; }); anota('goat-mios', llaves); } };
   function recuerda() { anota('goat-yo', quien); }
-  function btn(t, c, f, ico) { return el('button', { type: 'button', class: 'btn ' + c, onclick: f }, [ico ? G.icono(ico) : null, el('span', { text: t })]); }
+  function btn(t, c, f, ico) { return el('button', { type: 'button', class: 'btn ' + c, onclick: f }, [ico === 'wa' ? el('i', { class: 'wa', 'aria-hidden': 'true' }) : ico ? G.icono(ico) : null, el('span', { text: t })]); }
 
   /* ---------- Logo ---------- */
   G.logo = function (cabra, palabra) {
@@ -65,11 +65,18 @@
   function error(caja, e) { G.vaciar(caja).append(el('p', { class: 'aviso error', role: 'alert', text: G.msg(e) })); }
 
   /* ---------- WhatsApp ---------- */
+  function burbuja(txt) { return el('div', { class: 'wa-caja' }, [el('p', { class: 'wa-tit' }, [el('i', { class: 'wa', 'aria-hidden': 'true' }), 'WhatsApp de GOAT']), el('p', { class: 'mensaje', text: txt })]); }
   function whatsapp(cual, txt) {
     var num = cual === 'padel' ? sitio.ajustes.waPadel : sitio.ajustes.wa;
-    if (!G.db.demo) { window.open(G.wa(cual === 'mio' ? '' : num, txt), '_blank', 'noopener'); return; }
-    var m = el('p', { class: 'mensaje', text: txt }), b = btn('Copiar el mensaje', 'negro', function () { var o = $('span', b); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { o.textContent = 'Copiado'; }, function () { getSelection().selectAllChildren(m); o.textContent = 'Seleccionado'; }); });
-    abrir('Así se abre WhatsApp', [el('p', { text: cual === 'mio' ? 'En la página publicada se abre tu WhatsApp y elegís a quién mandárselo: a vos o al grupo.' : 'En la página publicada, este botón abre el chat del ' + tel(num) + ' con el mensaje escrito. En la demostración no se le escribe a GOAT.' }), m, b]);
+    if (!G.db.demo) { location.href = G.wa(num, txt); return; }
+    abrir('Así se abre WhatsApp', [el('p', { text: 'En la página publicada se abre el chat del ' + tel(num) + ' con este mensaje escrito y la persona toca Enviar. En la demostración no se le escribe a GOAT.' }), burbuja(txt), btn('Listo', 'negro', G.cerrarHoja)]);
+  }
+  /* Cada tema junta lo que GOAT necesita saber: así el mensaje llega ordenado. */
+  function menuWa() {
+    function op(t, s, f) { return el('button', { type: 'button', class: 'tema', onclick: f }, [el('b', { text: t }), el('span', { text: s })]); }
+    abrir('¿Qué necesitás?', [el('div', { class: 'temas' }, [
+      op('Un turno', 'Se reserva acá, en el momento', function () { hoja.close(); G.ir('#turnos'); }), op('Un cumple', 'En la cancha o en la pileta', function () { hoja.close(); G.ir('#cumples'); }), op('Una vacante', 'Colonia, campus o natación', function () { hoja.close(); G.ir('#actividades'); }),
+      op('Clases de pádel', 'Con Mauro Ríos', clases), op('GOAT Camp', 'Para 7.º grado', function () { evento('camp'); }), op('Otra consulta', 'Escribís lo que quieras', function () { whatsapp('general', 'CONSULTA\n¡Hola, GOAT!' + (quien.nombre ? ' Soy ' + quien.nombre + '.' : '') + ' Quería preguntarles…'); })])]);
   }
   function tel(n) { return n.replace(/^549(2966)/, '$1 '); }
 
@@ -161,16 +168,17 @@
   function revisarSuave() { if (document.getElementById('p-nombre')) quien = { nombre: valor('p-nombre'), tel: valor('p-tel') }; }
   function enter(f) { dentro.onkeydown = function (e) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); f(); } }; }
   function listoTurno(f, x) {
-    var si = x.estado === 'confirmado', d = G.dep(f.dep).nombre, txt = 'Tenemos cancha en GOAT: ' + d.toLowerCase() + ', ' + G.fLarga(f.fecha) + ' a las ' + G.hhmm(f.ini) + '. ' + sitio.ajustes.direccion.replace(', Santa Cruz', '') + '.';
+    var si = x.estado === 'confirmado', d = G.dep(f.dep).nombre, txt = (x.movido ? 'CAMBIO DE TURNO' : 'TURNO') + '\n¡Hola, GOAT! Soy ' + quien.nombre + '. ' + (x.movido ? 'Pasé mi turno a' : 'Reservé') + ' ' + d.toLowerCase() + ', ' + G.fLarga(f.fecha) + ' a las ' + G.hhmm(f.ini) + '.' + (x.mirado ? '' : ' ¿Me pasan cómo pagar?');
+    if (!G.db.demo && !x.mirado) { location.href = G.wa(sitio.ajustes.wa, txt); }
     var caja = el('div', { class: 'festejo' }, [el('p', { text: d + ', ' + G.fLarga(f.fecha) }), el('b', { text: G.hhmm(f.ini) }), el('small', { text: si ? 'Ya figura en la agenda de GOAT.' : 'GOAT tiene que confirmarlo. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' })]);
-    abrir(!si ? 'Pedido guardado' : x.movido ? '¡Listo, cambiado!' : '¡Es tuya!', [caja, el('p', { text: 'Te queda guardado en Turnos, arriba de todo. Desde ahí lo cambiás o lo cancelás.' }), aclara(),
-      el('div', { class: 'botones' }, [btn('Mandarlo al grupo', 'fucsia', function () { whatsapp('mio', txt); }, 'wa'), si ? calendario(f) : null, G.db.demo && G.verHoy && x.codigo ? btn('Ver cómo le llega a GOAT', 'tenue', function () { hoja.close(); G.verHoy(x.codigo); }) : null, btn('Listo', 'tenue', function () { hoja.close(); })])]);
+    abrir(!si ? 'Pedido guardado' : x.movido ? '¡Listo, cambiado!' : '¡Es tuya!', [caja, el('p', { text: G.db.demo ? 'En la página publicada se abre solo el WhatsApp de GOAT con este mensaje y tocás Enviar:' : 'Se abre el WhatsApp de GOAT. Tocá Enviar.' }), burbuja(txt), aclara(),
+      el('div', { class: 'botones' }, [G.db.demo && G.verHoy && x.codigo ? btn('Ver cómo le llega a GOAT', 'fucsia', function () { hoja.close(); G.verHoy(x.codigo); }) : null, si ? calendario(f) : null, btn('Listo', 'tenue', function () { hoja.close(); })]), el('p', { text: 'Para cambiarlo o cancelarlo, volvé a Turnos: te queda arriba de todo.' })]);
     if (si && window.gsap && !G.quieto()) papelitos(caja);
     hoja.actualizar = function () {
       G.db.mios([x.llave]).then(function (l) {
         var r = l[0]; if (!hoja.open || !caja.isConnected) return;
         if (!r || (r.estado !== 'confirmado' && r.estado !== 'pendiente')) { abrir('Este turno ya no está', [el('p', { class: 'grande', text: r ? textoEstado(r) : 'No lo encontramos.' }), aclara(), btn('Listo', 'negro', G.cerrarHoja)]); return; }
-        if (r.estado !== x.estado || r.fecha !== f.fecha || r.ini !== f.ini) { r.dep = r.deporte; r.movido = r.fecha !== f.fecha || r.ini !== f.ini; r.codigo = x.codigo; listoTurno(r, r); }
+        if (r.estado !== x.estado || r.fecha !== f.fecha || r.ini !== f.ini) { r.dep = r.deporte; r.movido = r.fecha !== f.fecha || r.ini !== f.ini; r.codigo = x.codigo; r.llave = x.llave; r.mirado = true; listoTurno(r, r); }
       });
     };
   }
@@ -217,7 +225,7 @@
         if (!hoja.open || !b.isConnected) return;
         var bien = res.map(function (r, i) { G.mios.sumar(pedidos[i].clave); return { c: pedidos[i], r: r }; }); mios();
         abrir('Recibimos el pedido', [aclara(), el('div', null, bien.map(function (x) { var g = a.grupos.filter(function (y) { return y.id === x.c.grupo; })[0]; return el('p', { class: 'resultado' }, [el('span', { text: x.c.edad + ' años' + (g ? ', ' + (g.periodo ? g.periodo + ', ' : '') + g.hora : '') + '. ' }, [el('span', { role: 'status', text: x.r.estado === 'espera' ? 'En lista de espera.' : 'Falta que GOAT confirme.' })])]); })), el('p', { text: 'GOAT te escribe al celular que dejaste. Mientras, lo ves en Turnos, arriba de todo.' }),
-          el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'negro', function () { whatsapp('general', '¡Hola, GOAT! Pedí ' + (bien.length > 1 ? bien.length + ' vacantes' : 'una vacante') + ' para ' + a.nombre + ' a nombre de ' + quien.nombre + '. ¿Me confirman si hay lugar?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
+          el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'verde-wa', function () { whatsapp('general', 'VACANTE\n¡Hola, GOAT! Pedí ' + (bien.length > 1 ? bien.length + ' vacantes' : 'una vacante') + ' para ' + a.nombre + ' a nombre de ' + quien.nombre + '. ¿Me confirman si hay lugar?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
         var resultados = $$('.resultado [role=status]', hoja);
         hoja.actualizar = function () {
           res.forEach(function (x, i) { G.db.estado(x.codigo).then(function (nuevo) {
@@ -240,7 +248,7 @@
       if (b.disabled) return; var f = valor('e-fecha'), n = +valor('e-cant'), col = valor('e-col').trim(); if (!camp && (!f || f < G.hoy())) return mal('e-fecha', 'Elegí una fecha de hoy en adelante.'); if (camp && col.length < 3) return mal('e-col', 'Escribí el colegio.'); if (!(Number.isInteger(n) && n >= 1 && n <= 400)) return mal('e-cant', G.MSG.cantidad); if (!revisar()) return; b.disabled = true;
       G.db.consultar({ clave: k, mod: mod, fecha: f || null, cantidad: n, colegio: col, nombre: quien.nombre, tel: quien.tel }).then(function (r) { G.mios.sumar(k); mios();
         if (!hoja.open || !b.isConnected) return;
-        abrir('Recibimos tu consulta', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: MOD[mod][0] + (f ? ', ' + G.fLarga(f) : '') }), el('small', { text: 'GOAT te escribe para pasarte la propuesta.' })]), aclara(), el('p', { class: 'aviso', text: 'La fecha todavía no está reservada.' }), el('div', { class: 'botones' }, [btn('Seguir por WhatsApp', 'negro', function () { whatsapp('general', '¡Hola, GOAT! Soy ' + quien.nombre + '. Consulté por la web por ' + MOD[mod][1] + (f ? ' para el ' + G.fLarga(f) : '') + ', para unas ' + n + ' personas' + (camp ? ', de ' + col : '') + '. ¿Me pasan disponibilidad?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
+        abrir('Recibimos tu consulta', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: MOD[mod][0] + (f ? ', ' + G.fLarga(f) : '') }), el('small', { text: 'GOAT te escribe para pasarte la propuesta.' })]), aclara(), el('p', { class: 'aviso', text: 'La fecha todavía no está reservada.' }), el('div', { class: 'botones' }, [btn('Seguir por WhatsApp', 'verde-wa', function () { whatsapp('general', (camp ? 'CAMP' : 'CUMPLE') + '\n¡Hola, GOAT! Soy ' + quien.nombre + '. Consulté por la web por ' + MOD[mod][1] + (f ? ' para el ' + G.fLarga(f) : '') + ', para unas ' + n + ' personas' + (camp ? ', de ' + col : '') + '. ¿Me pasan disponibilidad?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
         var aviso = $('.aviso', hoja), detalle = $('.codigo p', hoja);
         aviso.setAttribute('role', 'status');
         hoja.actualizar = function () {
@@ -255,7 +263,7 @@
   }
 
   /* ---------- Actividades y eventos: un afiche entero, y al tocarlo, todo lo demás ---------- */
-  var ARTE = { campus: ['campus', 1181], natacion: ['natacion', 1122], clases: ['clase-padel', 1122], camp: ['camp', 1079] }, DIBUJO = { colonia: 'colonia', cancha: 'cumple', acuatico: 'cumpleagua' }, ALT = { campus: 'Afiche del campus de fútbol, con edades, horarios y quincenas', natacion: 'Afiche del curso de natación para niños, con días y horarios', clases: 'Un jugador de pádel a punto de pegarle a la pelota', camp: 'Afiche del GOAT Camp: carpas iluminadas de noche en el predio' };
+  var ARTE = { colonia: ['colonia', 1126], acuatico: ['cumple-pileta', 1128], campus: ['campus', 1181], natacion: ['natacion', 1122], clases: ['clase-padel', 1122], camp: ['camp', 1079] }, DIBUJO = { cancha: 'cumple' }, ALT = { colonia: 'Una profe juega con un grupo de chicos en el parque de GOAT', acuatico: 'Afiche de cumpleaños acuáticos: una nena se ríe en un flotador', campus: 'Afiche del campus de fútbol, con edades, horarios y quincenas', natacion: 'Afiche del curso de natación para niños, con días y horarios', clases: 'Un jugador de pádel a punto de pegarle a la pelota', camp: 'Afiche del GOAT Camp: carpas iluminadas de noche en el predio' };
   function arte(id, contar) {
     if (ARTE[id]) return el('img', { src: ruta(ARTE[id][0]), width: 900, height: ARTE[id][1], loading: 'lazy', alt: contar ? ALT[id] : '' });
     var c = el('canvas', { 'aria-hidden': 'true' }), n = el('span', { class: 'dibujo' }, [el('img', { src: ruta('fondo-' + DIBUJO[id]), width: 900, height: 1125, loading: 'lazy', alt: '' }), c]); G.escenita(c, DIBUJO[id]); return n;
@@ -280,8 +288,7 @@
       el('div', { class: 'botones' }, [a ? btn('Ver ' + a.nombre, 'fucsia', function () { verAct(a.id); }) : null, btn('Compartir', 'tenue', function (e) { var t = $('span', e.currentTarget); if (G.db.demo) u = n.titulo + '\n' + n.texto; if (navigator.share) navigator.share(G.db.demo ? { text: u } : { title: n.titulo, url: u }).catch(function () { /* cerró el menú */ }); else (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { t.textContent = G.db.demo ? 'Texto copiado' : 'Enlace copiado'; }, function () { t.textContent = u; }); })]), n.foto || a ? el('div', { class: 'afiche-entero' }, [n.foto ? el('img', { src: n.foto, alt: '' }) : arte(a.id, true)]) : null]);
   }
   function novedades() { var c = G.vaciar($('#nove')); $('#novedades').hidden = !sitio.novedades.length; sitio.novedades.forEach(function (n) { c.append(el('li', null, [el('button', { type: 'button', class: 'nota', onclick: function () { novedad(n); } }, [el('b', { text: n.titulo }), n.hasta ? el('span', { text: 'Hasta el ' + +n.hasta.slice(8) + ' de ' + G.MESES[+n.hasta.slice(5, 7) - 1] }) : null])])); }); }
-  function clases() { whatsapp('padel', '¡Hola! Quiero coordinar una clase de pádel con Mauro. ¿Qué días y horarios hay?'); }
-  function chat() { if (!G.db.demo) { window.open(G.wa(sitio.ajustes.wa, 'Hola, quiero un turno'), '_blank', 'noopener'); return; } abrir('WhatsApp de GOAT', G.abrirChat(sitio, quien, function () { recuerda(); mios(); })); }
+  function clases() { whatsapp('padel', 'CLASES DE PÁDEL\n¡Hola!' + (quien.nombre ? ' Soy ' + quien.nombre + '.' : '') + ' Quiero coordinar una clase de pádel con Mauro. ¿Qué días y horarios hay?'); }
 
   /* ---------- Portada: el próximo turno libre de cada deporte, a un toque ---------- */
   function elegir(id) { if (!sitio || !ofrecido(id)) return; dep = id; turnos(); }
@@ -324,20 +331,20 @@
   /* ---------- Navegación interna, sin depender de la dirección ---------- */
   G.ir = function (h) {
     if (h.indexOf('#panel') === 0 && G.verPanel) { try { if (location.hash !== '#panel') history.pushState(null, '', '#panel'); } catch (e) { /* vista previa cerrada */ } G.verPanel(true); return; } // con esto, "atrás" vuelve a la web
+    if (h.indexOf('#turnos/') === 0) { elegir(h.slice(8)); h = '#turnos'; }
     if (h.indexOf('#novedad/') === 0) { var n = sitio.novedades.filter(function (x) { return x.id === h.slice(9); })[0]; if (n) novedad(n); else $('#actividades').scrollIntoView(); return; }
-    var d = document.getElementById(h.slice(1)); if (!d) return; d.scrollIntoView({ behavior: G.quieto() ? 'auto' : 'smooth', block: 'start' }); if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1'); d.style.outline = 'none'; d.focus({ preventScroll: true });
+    var d = document.getElementById(h.slice(1)); if (!d) return; if (h !== '#inicio') try { history.replaceState(null, '', h); } catch (e) { /* vista previa cerrada */ } d.scrollIntoView({ behavior: G.quieto() ? 'auto' : 'smooth', block: 'start' }); if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1'); d.style.outline = 'none'; d.focus({ preventScroll: true });
   };
   G.iniciarWeb = function () {
-    hoja = $('#hoja'); dentro = $('#hoja-in'); $('.logo').append(G.logo('#10CDDD', '#F238AB')); $('.cerrar-menu').append(G.icono('cerrar')); Object.assign(quien, lee('goat-yo', {}));
+    hoja = $('#hoja'); dentro = $('#hoja-in'); $('.logo').append(G.logo('#10CDDD', '#F238AB')); Object.assign(quien, lee('goat-yo', {}));
     $$('.deporte').forEach(function (b) { b.onclick = function () { elegir(b.dataset.cancha); }; }); videos();
     document.addEventListener('click', function (e) {
-      var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-chat],[data-wa],[data-privacidad]'); if (a) { e.preventDefault(); if ($('#menu').open) $('#menu').close(); G.ir(a.getAttribute('href')); return; } if (!b) return;
-      if (b.dataset.privacidad !== undefined) privacidad(); else if (b.dataset.turno !== undefined) G.ir('#turnos'); else if (b.dataset.chat !== undefined) chat(); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
+      var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-wa],[data-privacidad]'); if (a) { e.preventDefault(); G.ir(a.getAttribute('href')); return; } if (!b) return;
+      if (b.dataset.privacidad !== undefined) privacidad(); else if (b.dataset.turno !== undefined) G.ir('#turnos'); else if (b.dataset.wa === 'menu') menuWa(); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
     });
     hoja.addEventListener('click', function (e) { if (e.target === hoja) hoja.close(); }); hoja.addEventListener('close', function () { if (hoja.open) return; hoja.actualizar = null; dentro.onkeydown = null; if (origenTurno && !volverA.isConnected && !$('#mundo').hidden) {
       var destino = origenTurno.id === 't-horas' ? $('#t-dias [aria-pressed=true]') : $('#tablero [data-turno]'); destino.focus();
     } else if (volverA && volverA.isConnected) volverA.focus({ preventScroll: true }); });
-    $('#abrir-menu').onclick = function () { $('#menu').showModal(); }; $('.cerrar-menu').onclick = function () { $('#menu').close(); };
     var dia = G.hoy(), minuto = G.ahora();
     function actualizar() {
       if ($('#mundo').hidden || document.hidden) return;
@@ -352,8 +359,12 @@
       else if (minuto !== G.ahora()) { minuto = G.ahora(); proximos(); turnos(); mios(); if (hoja.open && hoja.actualizar) hoja.actualizar(); }
     }, 15000);
     return refrescar().then(function () {
-      // La barra de abajo acompaña mientras se mira el resto: no aparece en la portada, en los turnos ni en el cierre, que ya tienen su botón.
-      var barra = $('#barra'); function ver() { var t = $('#turnos').getBoundingClientRect(), k = $('#contacto').getBoundingClientRect(); barra.classList.toggle('fuera', t.bottom > innerHeight * 0.5 || k.top < innerHeight * 0.8); } addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver); ver();
+      // La barra de arriba marca por dónde vas. El WhatsApp flotante se va cuando ya hay otro a la vista.
+      var L = $$('.cab-nav a'), flota = $('#flota'), ahora = ''; function ver() {
+        var id = ''; L.forEach(function (a) { var r = document.getElementById(a.getAttribute('href').slice(1)).getBoundingClientRect(); if (r.top < innerHeight * 0.4 && r.bottom > 80) id = a.getAttribute('href'); }); if ($('#contacto').getBoundingClientRect().top < innerHeight * 0.5) id = '#goat';
+        if (id !== ahora) { ahora = id; L.forEach(function (a) { var si = a.getAttribute('href') === id; if (si) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); if (si) { var n = a.parentNode; n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; } }); }
+        flota.classList.toggle('fuera', $('.hero').getBoundingClientRect().bottom > innerHeight * 0.6 || $('#contacto').getBoundingClientRect().top < innerHeight * 0.75);
+      } addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver); ver(); G.pintura();
       try { if (location.hash.length > 1) G.ir(location.hash); } catch (e) { /* vista previa cerrada */ }
       window.goatListo = true;
     });
