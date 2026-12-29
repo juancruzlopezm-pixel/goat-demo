@@ -3,6 +3,7 @@
 @font-face { font-family: 'Archivo previa'; src: local('Arial Black'), local('Arial Bold'), local('Liberation Sans Bold'); size-adjust: 104%; ascent-override: 88%; descent-override: 21%; line-gap-override: 0%; }
 :root {
   --fucsia: #F238AB; --turquesa: #10CDDD; --negro: #101014; --crema: #FFFBF6; --sol: #FFC52E; --naranja: #FF8F3F; --lila: #B79BFF; --verde: #A6E45C;
+  --tinta: #101014; --tinta-2: #5A5560; --accion: #6A35B5; /* título, texto de apoyo y lo que se puede tocar */
   --r-s: 16px; --r-m: 20px; --r-l: 28px; --t-1: 1.25rem; --t-2: 1.5rem; --t-3: 1.75rem;
   --titulo: 'Archivo Black', 'Archivo previa', sans-serif; --texto: 'DM Sans', system-ui, sans-serif;
   --sale: cubic-bezier(0.23, 1, 0.32, 1); --cajon: cubic-bezier(0.32, 0.72, 0, 1);

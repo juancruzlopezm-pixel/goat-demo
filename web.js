@@ -93,10 +93,13 @@
       var pedido = st.fecha + st.dep; return G.db.franjas(st.dep, st.fecha).then(function (l) {
         if (pedido !== st.fecha + st.dep) return; var nueva = pedido + JSON.stringify(l); if (nueva === firma) return; firma = nueva;
         G.vaciar(horas); if (!l.some(function (x) { return x.quedan > 0; })) { horas.append(el('p', { class: 'aviso', text: (l.length ? 'Ese día está completo. ' : 'Ese día ya no quedan horarios. ') + 'Probá con el siguiente.' })); if (!l.length) return; }
-        [['Mañana', 0, 720], ['Tarde', 720, 1140], ['Noche', 1140, 1440]].forEach(function (p) {
-          var g = l.filter(function (x) { return x.ini >= p[1] && x.ini < p[2]; }); if (!g.length) return;
-          horas.append(el('div', null, [el('h3', { text: p[0] }), el('ul', null, g.map(function (x) { return el('li', null, [el('button', { type: 'button', disabled: x.quedan < 1, 'aria-label': G.hhmm(x.ini) + (x.quedan < 1 ? ', ocupado' : x.cupo > 1 ? ', quedan ' + x.quedan + ' lugares' : ', libre'), onclick: function () { x.dep = st.dep; alElegir(x); } }, [G.hhmm(x.ini), x.cupo > 1 && x.quedan > 0 ? el('small', { text: x.quedan === 1 ? '1 lugar' : x.quedan + ' lugares' }) : null])]); }))]));
-        });
+        // Las horas van en una tira que se desliza. Mañana, Tarde y Noche la hacen avanzar.
+        var ul = el('ul', null, l.map(function (x) { return el('li', { 'data-ini': x.ini }, [el('button', { type: 'button', disabled: x.quedan < 1, 'aria-label': G.hhmm(x.ini) + (x.quedan < 1 ? ', ocupado' : x.cupo > 1 ? ', quedan ' + x.quedan + ' lugares' : ', libre'), onclick: function () { x.dep = st.dep; alElegir(x); } }, [G.hhmm(x.ini), x.cupo > 1 && x.quedan > 0 ? el('small', { text: x.quedan === 1 ? '1 lugar' : x.quedan + ' lugares' }) : null])]); }));
+        var P = [['Mañana', 0, 720], ['Tarde', 720, 1140], ['Noche', 1140, 1441]].filter(function (p) { return l.some(function (x) { return x.ini >= p[1] && x.ini < p[2]; }); }), espera = false;
+        var franjas = el('div', { class: 'franjas', role: 'group', 'aria-label': 'Parte del día' }, P.map(function (p) { return el('button', { type: 'button', class: 'franja', text: p[0], onclick: function () { var li = $$('li', ul).filter(function (n) { return +n.dataset.ini >= p[1]; })[0]; ul.scrollTo({ left: li.offsetLeft - ul.firstChild.offsetLeft, behavior: G.quieto() ? 'auto' : 'smooth' }); } }); }));
+        function marca() { espera = false; var x = ul.scrollLeft, fin = x + ul.clientWidth >= ul.scrollWidth - 4, v = $$('li', ul).filter(function (n) { return n.offsetLeft - ul.firstChild.offsetLeft >= x - n.offsetWidth / 2; })[0], ini = fin && x > 4 ? +ul.lastChild.dataset.ini : v ? +v.dataset.ini : 0; $$('.franja', franjas).forEach(function (b, i) { b.setAttribute('aria-pressed', String(ini >= P[i][1] && ini < P[i][2])); }); }
+        ul.addEventListener('scroll', function () { if (!espera) { espera = true; requestAnimationFrame(marca); } }, { passive: true });
+        horas.append(franjas, ul); var primera = $$('li', ul).filter(function (n) { return !n.firstChild.disabled; })[0]; if (primera) ul.scrollLeft = primera.offsetLeft - ul.firstChild.offsetLeft; marca();
       });
     }
     return { dias: dias, horas: horas, cargar: cargar, limpiar: limpiar, hoy: h, seleccionar: seleccionar };
@@ -109,12 +112,22 @@
     abrir('Elegí día y hora', [fichas, a.dias, a.horas], foco); a.cargar(); mostrarSeleccion(a.dias);
     hoja.actualizar = function () { if (a.hoy !== G.hoy() || oferta.length !== deportes().length || oferta.some(function (d) { return !ofrecido(d.id); })) elegirHora(); else a.cargar(); };
   }
-  /* La sección de turnos: lo más importante de la página, a la vista y sin abrir nada. */
-  var S = { dep: dep, fecha: null }, fija = null;
+  /* La rueda: tres pasos, de a uno y siempre en el mismo lugar. Se va pintando a medida que avanzás. */
+  var S = { dep: dep, fecha: null }, fija = null, paso = 1, DICE = ['', 'Elegí qué jugás', 'Elegí día y hora', 'Dejá tus datos'];
+  function rueda(n) {
+    var k = ['#F238AB', '#10CDDD', '#FFC52E'], R = 26, L = 2 * Math.PI * R, arco = L / 3 - 9;
+    return el('span', { class: 'rueda', role: 'img', 'aria-label': n > 3 ? 'Turno listo' : 'Paso ' + n + ' de 3' }, [G.svg('svg', { viewBox: '0 0 64 64' }, k.map(function (c, i) { return G.svg('circle', { cx: 32, cy: 32, r: R, fill: 'none', stroke: i < n ? c : null, class: i < n ? null : 'falta', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-dasharray': arco + ' ' + (L - arco), 'stroke-dashoffset': -(L / 3) * i - 4.5, transform: 'rotate(-90 32 32)' }); })), n > 3 ? G.icono('ok') : el('b', { text: n })]);
+  }
+  function irPaso(n, foco) {
+    paso = n; G.vaciar($('#rueda')).append(rueda(n)); $('#paso-dice').textContent = 'Paso ' + n + ' de 3. ' + DICE[n] + '.'; $$('.paso').forEach(function (p) { p.hidden = +p.dataset.paso !== n; });
+    if (n === 2) { mostrarSeleccion(fija.dias); if (foco) $('#elegido').focus({ preventScroll: true }); } else { mostrarSeleccion($('#deportes')); if (foco) $('.deporte[aria-pressed="true"]').focus({ preventScroll: true }); }
+  }
   function turnos() {
     if (!fija || fija.hoy !== G.hoy()) { fija = agenda(S, function (x) { reservar(x); }); G.vaciar($('#t-dias')).append(fija.dias); G.vaciar($('#t-horas')).append(fija.horas); mostrarSeleccion(fija.dias); }
     $$('.deporte').forEach(function (b) { var id = b.dataset.cancha, e = ofrecido(id); b.hidden = !e; b.setAttribute('aria-pressed', String(id === dep)); if (e) $('small', b).textContent = e.dur + ' min' + (e.precio ? ', ' + G.pesos(e.precio) : ''); });
-    if (S.dep !== dep) { S.dep = dep; fija.limpiar(); mostrarSeleccion($('#deportes')); } $('#agenda-de').textContent = G.dep(dep).nombre + ': ¿qué día y a qué hora?'; return fija.cargar();
+    if (S.dep !== dep) { S.dep = dep; fija.limpiar(); }
+    var e = ofrecido(dep), f = dep + (e ? e.dur + '/' + e.precio : ''); if (e && $('#elegido').dataset.f !== f) { $('#elegido').dataset.f = f; G.vaciar($('#elegido')).append(el('img', { src: $('.deporte[data-cancha=' + dep + '] img').getAttribute('src'), width: 900, height: 1125, alt: '' }), el('span', null, [el('b', { text: G.dep(dep).nombre }), el('small', { text: e.dur + ' minutos' + (e.precio ? ', ' + G.pesos(e.precio) : '') })]), el('em', { text: 'Cambiar' })); }
+    if (!$('#rueda').firstChild) irPaso(1); return fija.cargar();
   }
   /* Lo que reservó este celular, arriba de todo: se cambia o se cancela con un toque. */
   var firmaMios = '';
@@ -141,7 +154,7 @@
     });
     abrir('Elegí el nuevo horario', [el('p', { text: 'Ahora tenés ' + G.dep(x.deporte).nombre.toLowerCase() + ' el ' + G.fLarga(x.fecha) + ' a las ' + G.hhmm(x.ini) + '. Al tocar otro, se cambia.' }), avisos, a.dias, a.horas]); a.cargar(); mostrarSeleccion(a.dias); hoja.actualizar = function () { a.cargar(); };
   }
-  function resumen(f) { return el('div', { class: 'marcadorcito' }, [el('p', { text: G.dep(f.dep).nombre + ', ' + G.fLarga(f.fecha) }), el('b', { text: G.hhmm(f.ini) }), el('small', { text: f.nombre + ', ' + (f.fin - f.ini) + ' minutos' + (f.precio ? ', ' + G.pesos(f.precio) : '. El precio te lo confirma GOAT') + '.' })]); }
+  function resumen(f) { return el('div', { class: 'marcadorcito' }, [rueda(3), el('p', null, [el('strong', { text: G.dep(f.dep).nombre }), el('span', { text: ', ' }), el('span', { text: G.fLarga(f.fecha) })]), el('b', { text: G.hhmm(f.ini) }), el('small', { text: f.nombre + ', ' + (f.fin - f.ini) + ' minutos' + (f.precio ? ', ' + G.pesos(f.precio) : '. El precio te lo confirma GOAT') + '.' })]); }
   function datosTurno() {
     var f = T.franja, avisos = el('div'), b = btn(f.auto ? 'Reservar' : 'Pedir el turno', 'fucsia', enviar), r = sitio.ajustes.retencion;
     if (S.fecha !== f.fecha) fija.seleccionar(f.fecha);
@@ -163,7 +176,7 @@
   function listoTurno(f, x) {
     var si = x.estado === 'confirmado', d = G.dep(f.dep).nombre, txt = (x.movido ? 'CAMBIO DE TURNO' : 'TURNO') + '\n¡Hola, GOAT! Soy ' + quien.nombre + '. ' + (x.movido ? 'Pasé mi turno a' : 'Reservé') + ' ' + d.toLowerCase() + ', ' + G.fLarga(f.fecha) + ' a las ' + G.hhmm(f.ini) + '.' + (x.mirado ? '' : ' ¿Me pasan cómo pagar?');
     if (!G.db.demo && !x.mirado) { location.href = G.wa(sitio.ajustes.wa, txt); }
-    var caja = el('div', { class: 'festejo' }, [el('p', { text: d + ', ' + G.fLarga(f.fecha) }), el('b', { text: G.hhmm(f.ini) }), el('small', { text: si ? 'Ya figura en la agenda de GOAT.' : 'GOAT tiene que confirmarlo. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' })]);
+    var caja = el('div', { class: 'festejo' }, [rueda(4), el('p', { text: d + ', ' + G.fLarga(f.fecha) }), el('b', { text: G.hhmm(f.ini) }), el('small', { text: si ? 'Ya figura en la agenda de GOAT.' : 'GOAT tiene que confirmarlo. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' })]);
     abrir(!si ? 'Pedido guardado' : x.movido ? '¡Listo, cambiado!' : '¡Es tuya!', [caja, el('p', { text: G.db.demo ? 'En la página publicada se abre solo el WhatsApp de GOAT con este mensaje y tocás Enviar:' : 'Se abre el WhatsApp de GOAT. Tocá Enviar.' }), burbuja(txt), aclara(),
       el('div', { class: 'botones' }, [G.db.demo && G.verHoy && x.codigo ? btn('Ver cómo le llega a GOAT', 'fucsia', function () { hoja.close(); G.verHoy(x.codigo); }) : null, si ? calendario(f) : null, btn('Listo', 'tenue', function () { hoja.close(); })]), el('p', { text: 'Para cambiarlo o cancelarlo, volvé a Turnos: te queda arriba de todo.' })]);
     if (si && window.gsap && !G.quieto()) papelitos(caja);
@@ -180,7 +193,7 @@
     var k = ['#F238AB', '#10CDDD', '#FFC52E', '#6A35B5', '#FFFBF6'], i, l = []; for (i = 0; i < 22; i++) { var p = el('i', { 'aria-hidden': 'true' }); p.style.background = k[i % 5]; l.push(p); caja.append(p); }
     gsap.set(l, { left: '50%', top: '55%', xPercent: -50, yPercent: -50 });
     gsap.to(l, { x: function (n) { return (n % 2 ? 1 : -1) * (40 + (n * 47) % 150); }, y: function (n) { return -70 + (n * 61) % 160; }, rotation: function (n) { return n * 77; }, duration: 0.9, ease: 'power3.out', stagger: 0.008 }); gsap.to(l, { opacity: 0, duration: 0.5, delay: 0.75, onComplete: function () { l.forEach(function (p) { p.remove(); }); } });
-    gsap.from($('b', caja), { scale: 0.7, duration: 0.5, ease: 'back.out(2)' });
+    gsap.from($('.festejo > b', caja.parentNode), { scale: 0.7, duration: 0.5, ease: 'back.out(2)' });
   }
   function calendario(f) {
     var cod = 'goat-' + f.fecha + '-' + G.hhmm(f.ini).replace(':', '');
@@ -256,7 +269,7 @@
   }
 
   /* ---------- Actividades y eventos: un afiche entero, y al tocarlo, todo lo demás ---------- */
-  var ARTE = { colonia: ['colonia', 1126], acuatico: ['cumple-pileta', 1128], campus: ['campus', 1181], natacion: ['natacion', 1122], clases: ['clase-padel', 1122], camp: ['camp', 1079] }, DIBUJO = { cancha: 'cumple' }, ALT = { colonia: 'Una profe juega con un grupo de chicos en el parque de GOAT', acuatico: 'Afiche de cumpleaños acuáticos: una nena se ríe en un flotador', campus: 'Afiche del campus de fútbol, con edades, horarios y quincenas', natacion: 'Afiche del curso de natación para niños, con días y horarios', clases: 'Un jugador de pádel a punto de pegarle a la pelota', camp: 'Afiche del GOAT Camp: carpas iluminadas de noche en el predio' };
+  var ARTE = { otro: ['evento', 1125], colonia: ['colonia', 1125], acuatico: ['cumple-pileta', 1125], campus: ['campus', 1125], natacion: ['natacion', 1125], clases: ['clase-padel', 1125], camp: ['camp', 1125] }, DIBUJO = { cancha: 'cumple' }, ALT = { otro: '', colonia: 'Una profe juega con un grupo de chicos en el parque de GOAT', acuatico: 'Afiche de cumpleaños acuáticos: una nena se ríe en un flotador', campus: 'Afiche del campus de fútbol, con edades, horarios y quincenas', natacion: 'Afiche del curso de natación para niños, con días y horarios', clases: 'Un jugador de pádel a punto de pegarle a la pelota', camp: 'Afiche del GOAT Camp: carpas iluminadas de noche en el predio' };
   function arte(id, contar) {
     if (ARTE[id]) return el('img', { src: ruta(ARTE[id][0]), width: 900, height: ARTE[id][1], loading: 'lazy', decoding: 'async', alt: contar ? ALT[id] : '' });
     var c = el('canvas', { 'aria-hidden': 'true' }), n = el('span', { class: 'dibujo' }, [el('img', { src: ruta('fondo-' + DIBUJO[id]), width: 900, height: 1125, loading: 'lazy', decoding: 'async', alt: '' }), c]); G.escenita(c, DIBUJO[id]); return n;
@@ -273,7 +286,7 @@
   function afiches() {
     var c = $('#acts'); if (c.firstChild) return;
     c.append(afiche('colonia', 'Colonia de verano', 'Juegos, deporte y agua', 'Pedir vacante', function () { verAct('colonia'); }), afiche('campus', 'Campus de fútbol', 'De 4 a 12 años, por quincena', 'Pedir vacante', function () { verAct('campus'); }), afiche('natacion', 'Natación infantil', 'De 5 a 9 años, martes y jueves', 'Pedir vacante', function () { verAct('natacion'); }), afiche('clases', 'Clases de pádel', 'Con Mauro Ríos', 'Coordinar', function () { verAct('clases'); }));
-    $('#eventos').append(afiche('cancha', 'Cumple en la cancha', 'Fútbol, juegos e inflables', 'Consultar fecha', function () { evento('cancha'); }), afiche('acuatico', 'Cumple en la pileta', 'Pileta climatizada e inflables', 'Consultar fecha', function () { evento('acuatico'); }), afiche('camp', 'GOAT Camp', 'Una noche para despedir 7.º grado', 'Consultar por mi curso', function () { verAct('camp'); }));
+    $('#eventos').append(afiche('cancha', 'Cumple en la cancha', 'Fútbol, juegos e inflables', 'Consultar fecha', function () { evento('cancha'); }), afiche('acuatico', 'Cumple en la pileta', 'Pileta climatizada e inflables', 'Consultar fecha', function () { evento('acuatico'); }), afiche('camp', 'GOAT Camp', 'Una noche para despedir 7.º grado', 'Consultar por mi curso', function () { verAct('camp'); }), afiche('otro', '¿Otro evento?', 'Contanos qué querés festejar', 'Escribir por WhatsApp', function () { whatsapp('general', 'EVENTO\n¡Hola, GOAT!' + (quien.nombre ? ' Soy ' + quien.nombre + '.' : '') + ' Quiero hacer un evento. Les cuento…'); }));
   }
   function novedad(n) {
     var a = actividad(n.act), u = location.href.split('#')[0] + '#novedad/' + n.id;
@@ -285,7 +298,7 @@
 
   /* ---------- Portada: qué se puede jugar. Al tocar un símbolo se baja a sus días y horarios ---------- */
   function elegir(id) { if (!sitio || !ofrecido(id)) return; dep = id; turnos(); }
-  function bajar(id) { elegir(id); $('#deportes').scrollIntoView({ behavior: G.quieto() ? 'auto' : 'smooth', block: 'start' }); var b = $('.deporte[data-cancha=' + id + ']'); b.focus({ preventScroll: true }); }
+  function bajar(id) { elegir(id); irPaso(2, true); $('#turnos').scrollIntoView({ behavior: G.quieto() ? 'auto' : 'smooth', block: 'start' }); }
   var mostrados = '';
   function simbolo(id) {
     var cv = el('canvas', { width: 156, height: 156, 'aria-hidden': 'true' }), c = cv.getContext('2d'), i; G.pelota(c, 78, id === 'pileta' ? 66 : 78, id === 'pileta' ? 58 : 70, id);
@@ -327,19 +340,19 @@
   /* ---------- Navegación interna, sin depender de la dirección ---------- */
   G.ir = function (h, ya) { // ya: quien llega por un enlace cae directo en su parte, sin ver pasar la página
     if (h.indexOf('#panel') === 0 && G.verPanel) { try { if (location.hash !== '#panel') history.pushState(null, '', '#panel'); } catch (e) { /* vista previa cerrada */ } G.verPanel(true); return; } // con esto, "atrás" vuelve a la web
-    if (h.indexOf('#turnos/') === 0) { elegir(h.slice(8)); h = '#turnos'; }
+    if (h.indexOf('#turnos/') === 0) { elegir(h.slice(8)); irPaso(2); h = '#turnos'; }
     if (h.indexOf('#novedad/') === 0) { var n = sitio.novedades.filter(function (x) { return x.id === h.slice(9); })[0]; if (n) novedad(n); else $('#actividades').scrollIntoView(); return; }
     var d = document.getElementById(h.slice(1)); if (!d) return; if (h !== '#inicio') try { history.replaceState(null, '', h); } catch (e) { /* vista previa cerrada */ } d.scrollIntoView({ behavior: ya ? 'instant' : G.quieto() ? 'auto' : 'smooth', block: 'start' }); if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1'); d.style.outline = 'none'; d.focus({ preventScroll: true });
   };
   G.iniciarWeb = function () {
     hoja = $('#hoja'); dentro = $('#hoja-in'); $('.logo').append(G.logo('#10CDDD', '#F238AB')); Object.assign(quien, lee('goat-yo', {}));
-    $$('.deporte').forEach(function (b) { b.onclick = function () { elegir(b.dataset.cancha); }; }); videos();
+    $$('.deporte').forEach(function (b) { b.onclick = function () { elegir(b.dataset.cancha); irPaso(2, true); }; }); $('#elegido').onclick = function () { irPaso(1, true); }; videos();
     document.addEventListener('click', function (e) {
       var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-wa],[data-privacidad]'); if (a) { e.preventDefault(); G.ir(a.getAttribute('href')); return; } if (!b) return;
       if (b.dataset.privacidad !== undefined) privacidad(); else if (b.dataset.turno !== undefined) G.ir('#turnos'); else if (b.dataset.wa === 'menu') menuWa(); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
     });
     hoja.addEventListener('click', function (e) { if (e.target === hoja) hoja.close(); }); hoja.addEventListener('close', function () { if (hoja.open) return; hoja.actualizar = null; dentro.onkeydown = null; if (origenTurno && !volverA.isConnected && !$('#mundo').hidden) {
-      var destino = origenTurno.id === 't-horas' ? $('#t-dias [aria-pressed=true]') : $('#tablero [data-turno]'); destino.focus();
+      var destino = origenTurno.id === 't-horas' ? $(paso === 2 ? '#t-dias [aria-pressed=true]' : '.deporte[aria-pressed=true]') : $('#tablero [data-turno]'); destino.focus();
     } else if (volverA && volverA.isConnected) volverA.focus({ preventScroll: true }); });
     var dia = G.hoy(), minuto = G.ahora();
     function actualizar() {

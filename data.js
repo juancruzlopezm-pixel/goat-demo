@@ -348,6 +348,7 @@
       }
       for (var k in c) e[k] = c[k]; anotar(s, 'Cambió ' + e.nombre); }); },
     ajustes: function (c) { return op(function (s) { for (var k in c) s.ajustes[k] = c[k]; anotar(s, 'Cambió los datos del sitio'); }); },
+    suceso: function (que) { return op(function (s) { anotar(s, que, '', 'Ingreso'); }); },
     reiniciar: function () { memoria = null; try { localStorage.removeItem(CLAVE); localStorage.removeItem('goat-mios'); localStorage.removeItem('goat-yo'); } catch (e) { /* sin permiso */ } leer(); window.dispatchEvent(new Event('goat:cambio')); return pronto(true); }
   };
   G.MSG = {
