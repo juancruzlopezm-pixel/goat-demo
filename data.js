@@ -2,7 +2,7 @@
    Cada función devuelve una promesa, igual que lo haría un servidor. */
 (function () {
   'use strict';
-  var G = window.G, CLAVE = 'goat-demo-3', memoria = null;
+  var G = window.G, CLAVE = 'goat-demo-4', memoria = null;
   G.DEPORTES = [
     { id: 'padel', nombre: 'Pádel' }, { id: 'basquet', nombre: 'Básquet' }, { id: 'voley', nombre: 'Vóley' }, { id: 'futbol', nombre: 'Fútbol 7' }, { id: 'pileta', nombre: 'Pileta' }
   ];
@@ -25,7 +25,7 @@
       v: 1, sembrado: Date.now(),
       ajustes: { retencion: 120, wa: '5492966840479', waPadel: '5492966754795', ig: 'https://www.instagram.com/goateventosrg/', direccion: 'Comisario General Juan Ángel Pirker 2845, Río Gallegos, Santa Cruz', mapa: '', pago: '', titulo: '¿Qué jugamos hoy?', bajada: 'Canchas, pileta y planes para toda la familia en Río Gallegos.' },
       espacios: [
-        { id: 'padel', nombre: 'Cancha de pádel', deportes: ['padel'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 24) },
+        { id: 'padel', nombre: 'Cancha de pádel', deportes: ['padel'], dur: 90, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 24) },
         { id: 'futbol', nombre: 'Cancha de fútbol 7', deportes: ['futbol'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 23) },
         { id: 'cubierta', nombre: 'Cancha cubierta', deportes: ['basquet', 'voley'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 23) },
         { id: 'pileta', nombre: 'Pileta climatizada', deportes: ['pileta'], dur: 60, precio: null, cupo: 12, auto: true, activo: true, horas: horas(10, 21) }
@@ -53,16 +53,16 @@
     });
     var N = ['Lucía', 'Martín', 'Sofía', 'Diego', 'Carla', 'Joaquín', 'Paula', 'Nahuel'], k = 0;
     function t(esp, dep, dia, ini, est, x) {
-      var o = { id: uid(), codigo: codigo(s), espacio: esp, deporte: dep, fecha: G.sumar(h, dia), ini: ini, fin: ini + 60, nombre: N[k++ % N.length] + ' (ejemplo)', tel: '2966000' + (100 + k), personas: 1, estado: est, tipo: 'turno', origen: 'web', creado: Date.now() - k * 6e5 };
+      var o = { id: uid(), codigo: codigo(s), espacio: esp, deporte: dep, fecha: G.sumar(h, dia), ini: ini, fin: ini + s.espacios.filter(function (e) { return e.id === esp; })[0].dur, nombre: N[k++ % N.length] + ' (ejemplo)', tel: '2966000' + (100 + k), personas: 1, estado: est, tipo: 'turno', origen: 'web', creado: Date.now() - k * 6e5 };
       if (est === 'pendiente') o.vence = Math.min(inicio(o), Date.now() + (35 + k * 9) * 6e4);
       for (var z in x) o[z] = x[z]; s.turnos.push(o); return o;
     }
     // Las primeras horas libres de hoy y mañana quedan salpicadas de turnos tomados.
     var p = Math.max(540, Math.min(Math.ceil((G.ahora() + 40) / 60) * 60, 21 * 60));
-    var futbol = p, mant = 540;
+    var futbol = p, mant = 540, padel = Math.min(540 + Math.ceil((p - 540) / 90) * 90 + 90, 1350); // el pádel va de a 90 minutos
     while (!lugares(s, 'futbol', h, futbol, futbol + 60)) futbol += 60;
     if (!lugares(s, 'futbol', G.sumar(h, 3), mant, mant + 180)) mant = 1020;
-    t('padel', 'padel', 0, p + 60, 'confirmado'); t('padel', 'padel', 1, 1140, 'confirmado'); t('padel', 'padel', 1, 1200, 'confirmado', { origen: 'mostrador' });
+    t('padel', 'padel', 0, padel, 'confirmado'); t('padel', 'padel', 1, 1170, 'confirmado'); t('padel', 'padel', 1, 1260, 'confirmado', { origen: 'mostrador' });
     t('futbol', 'futbol', 0, futbol, 'confirmado'); t('futbol', 'futbol', 1, 1260, 'confirmado'); t('cubierta', 'basquet', G.ahora() + 20 >= p + 60 ? 1 : 0, p + 60, 'confirmado'); t('cubierta', 'voley', 1, 1140, 'confirmado'); t('pileta', 'pileta', 1, 960, 'confirmado', { personas: 5 });
     t('cubierta', null, 2, 960, 'confirmado', { fin: 1140, tipo: 'evento', evento: 'ev1', nombre: 'Cumple de Bauti (ejemplo)', origen: 'mostrador' });
     t('futbol', null, 3, mant, 'confirmado', { fin: mant + 180, tipo: 'bloqueo', nombre: 'Mantenimiento', tel: '', origen: 'mostrador' });
@@ -77,7 +77,7 @@
   }
 
   // ---------- Guardado ----------
-  try { localStorage.removeItem('goat-demo-1'); localStorage.removeItem('goat-demo-2'); } catch (e) { /* sin permiso */ }
+  try { localStorage.removeItem('goat-demo-1'); localStorage.removeItem('goat-demo-2'); localStorage.removeItem('goat-demo-3'); } catch (e) { /* sin permiso */ }
   function leer() {
     var s = memoria;
     if (!s) { try { s = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { s = null; } }
@@ -284,7 +284,7 @@
         else if (que === 'rechazar') { t.estado = 'rechazado'; anotar(s, 'Rechazó el turno', t.codigo); }
         // Lo que el equipo ya hizo con cada reserva: avisar, recordar y cobrar.
         else if (que === 'avisado' || que === 'recordado') { t[que] = Date.now(); anotar(s, que === 'avisado' ? 'Mandó la confirmación' : 'Mandó el recordatorio', t.codigo); }
-        else if (que === 'pago') { t.pago = !t.pago; anotar(s, t.pago ? 'Marcó el turno como pagado' : 'Sacó la marca de pagado', t.codigo); }
+        else if (que === 'pago') { t.pago = !!x; anotar(s, t.pago ? 'Aprobó el pago' : 'Lo dejó sin pagar', t.codigo); }
         else if (que === 'cancelar') { s.turnos.forEach(function (y) { if (y === t || (t.evento && y.evento === t.evento)) y.estado = 'cancelado'; }); if (t.evento) s.consultas.forEach(function (c) { if (c.evento === t.evento) c.estado = 'cancelada'; }); anotar(s, t.tipo === 'bloqueo' ? 'Sacó un bloqueo' : t.tipo === 'evento' ? 'Canceló el evento y liberó los espacios' : 'Canceló el turno', t.codigo); }
         else if (que === 'mover') {
           if (!fechaOk(x.fecha, 365)) throw err('fecha'); var d = t.fin - t.ini, e = x.espacio || t.espacio; if (t.tipo !== 'turno' || !esp(s, e) || esp(s, e).deportes.indexOf(t.deporte) < 0) throw err('espacio');

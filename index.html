@@ -22,9 +22,9 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preload" href="fuentes/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="base.css?v=629e8188">
-<link rel="stylesheet" href="web.css?v=629e8188">
-<link rel="stylesheet" href="panel.css?v=629e8188">
+<link rel="stylesheet" href="base.css?v=123a932d">
+<link rel="stylesheet" href="web.css?v=123a932d">
+<link rel="stylesheet" href="panel.css?v=123a932d">
 </head>
 <body>
 <a class="saltar" href="#turnos">Saltar a los turnos</a>
@@ -36,12 +36,13 @@
 </header>
 <main>
   <section class="hero" id="inicio" aria-labelledby="t-inicio">
-    <picture class="hero-mural"><source media="(min-width: 900px)" srcset="fotos/mural-ancho.webp" width="2016" height="1204"><img src="fotos/mural-alto.webp" width="860" height="1800" alt="" fetchpriority="high"></picture>
+    <picture class="hero-mural"><source media="(min-width: 900px)" srcset="fotos/mural-ancho.webp" width="2016" height="1204"><img decoding="async" src="fotos/mural-alto.webp" width="860" height="1800" alt="" fetchpriority="high"></picture>
     <div class="hero-in">
       <h1 class="mural" id="t-inicio">¿Qué jugamos hoy?</h1>
       <div class="tablero" id="tablero">
         <p id="bajada">Canchas, pileta y planes para toda la familia en Río Gallegos.</p>
         <h2 id="tab-tit">Turnos disponibles</h2>
+        <p class="pista">Tocá uno y elegí tu horario.</p>
         <div class="tab-turnos" id="tab-turnos"></div>
         <noscript><p>Para ver los turnos libres hace falta JavaScript. Esta es una propuesta: el WhatsApp de GOAT es 2966 840479.</p></noscript>
         <button type="button" class="btn fucsia" data-turno>Ver todos los horarios</button>
@@ -53,11 +54,11 @@
     <div class="cont" id="mios" hidden></div>
     <div class="cont"><h2 class="gigante" id="t-turnos">Reservá tu cancha</h2><ol class="pasos"><li>Elegís cancha, día y hora.</li><li>Ponés tu nombre y tu celular.</li><li>Tu turno sale por WhatsApp y GOAT te manda la confirmación.</li></ol></div>
     <div class="deportes" id="deportes" role="group" aria-label="Elegí qué jugás">
-      <button type="button" class="deporte" data-cancha="padel" style="--r:0.8021"><img src="fotos/t-padel.webp" width="900" height="1122" alt=""><span><b>Pádel</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="basquet" style="--r:0.8000"><img src="fotos/t-basquet.webp" width="900" height="1125" loading="lazy" alt=""><span><b>Básquet</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="voley" style="--r:0.8738"><img src="fotos/t-voley.webp" width="900" height="1030" loading="lazy" alt=""><span><b>Vóley</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="futbol" style="--r:0.7972"><img src="fotos/t-futbol.webp" width="900" height="1129" loading="lazy" alt=""><span><b>Fútbol 7</b> <small></small></span></button>
-      <button type="button" class="deporte" data-cancha="pileta" style="--r:0.7438"><img src="fotos/t-pileta.webp" width="900" height="1210" loading="lazy" alt=""><span><b>Pileta</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="padel" style="--r:0.8021"><img decoding="async" src="fotos/t-padel.webp" width="900" height="1122" alt=""><span><b>Pádel</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="basquet" style="--r:0.8000"><img decoding="async" src="fotos/t-basquet.webp" width="900" height="1125" loading="lazy" alt=""><span><b>Básquet</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="voley" style="--r:0.8738"><img decoding="async" src="fotos/t-voley.webp" width="900" height="1030" loading="lazy" alt=""><span><b>Vóley</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="futbol" style="--r:0.7972"><img decoding="async" src="fotos/t-futbol.webp" width="900" height="1129" loading="lazy" alt=""><span><b>Fútbol 7</b> <small></small></span></button>
+      <button type="button" class="deporte" data-cancha="pileta" style="--r:0.7438"><img decoding="async" src="fotos/t-pileta.webp" width="900" height="1210" loading="lazy" alt=""><span><b>Pileta</b> <small></small></span></button>
     </div>
     <div class="cont agenda">
       <div class="elige"><h3 id="agenda-de"></h3><div id="t-dias"></div><div id="t-horas"></div></div>
@@ -68,25 +69,32 @@
     <div class="cont"><h2 class="gigante mural" id="t-act">Actividades</h2><div class="afiches" id="acts"></div><div class="nove" id="novedades" hidden><h3>Novedades</h3><ul id="nove"></ul></div></div>
   </section>
 
-  <section class="sec s-cumples" id="cumples" aria-labelledby="t-cumples">
+  <div id="cumples">
+  <section class="sec s-cumples" aria-labelledby="t-cumples">
     <div class="cont"><h2 class="gigante" id="t-cumples">Cumples y eventos</h2><p class="grande">Contanos la fecha y cuántos van. GOAT te pasa la propuesta.</p><div class="afiches" id="eventos"></div></div>
   </section>
 
-  <section class="sec con-pared s-lugar" id="goat" aria-labelledby="t-lugar">
-    <div class="cont"><h2 class="gigante mural" id="t-lugar">Razones para festejar en GOAT</h2>
+  <section class="sec con-pared" aria-labelledby="t-razones">
+    <div class="cont"><h2 class="gigante mural" id="t-razones">Razones para festejar en GOAT</h2>
       <div class="razones">
-        <img src="fotos/r-predio.webp" width="900" height="1135" loading="lazy" alt="Predio cerrado y parquizado: el complejo de GOAT visto desde arriba">
-        <img src="fotos/r-pileta.webp" width="900" height="1133" loading="lazy" alt="Pileta climatizada: chicos jugando en el agua">
-        <img src="fotos/r-futbol.webp" width="900" height="1133" loading="lazy" alt="Cancha de fútbol 7: dos chicos corren detrás de la pelota">
-        <img src="fotos/r-inflables.webp" width="900" height="1133" loading="lazy" alt="Los mejores inflables, armados en la cancha techada">
+        <img decoding="async" src="fotos/r-predio.webp" width="900" height="1135" loading="lazy" alt="Predio cerrado y parquizado: el complejo de GOAT visto desde arriba">
+        <img decoding="async" src="fotos/r-pileta.webp" width="900" height="1133" loading="lazy" alt="Pileta climatizada: chicos jugando en el agua">
+        <img decoding="async" src="fotos/r-futbol.webp" width="900" height="1133" loading="lazy" alt="Cancha de fútbol 7: dos chicos corren detrás de la pelota">
+        <img decoding="async" src="fotos/r-inflables.webp" width="900" height="1133" loading="lazy" alt="Los mejores inflables, armados en la cancha techada">
       </div>
-      <h3 class="mural sub">Y así se juega</h3>
+    </div>
+  </section>
+  </div>
+
+  <section class="sec s-goat" id="goat" aria-labelledby="t-goat">
+    <div class="cont"><h2 class="gigante" id="t-goat">¿Qué es GOAT?</h2>
+      <p class="grande">Un predio cerrado en Río Gallegos para jugar, nadar, festejar y pasar el día en familia. Tiene pádel techado, fútbol 7, cancha cubierta de básquet y vóley, pileta climatizada y parque.</p>
       <div class="galeria">
-        <figure class="ancha"><img src="fotos/cancha-celeste.webp" width="900" height="1122" loading="lazy" alt="La cancha cubierta, con el piso fucsia y celeste y el mural de GOAT al fondo"><figcaption>La cancha cubierta</figcaption></figure>
+        <figure class="ancha"><img decoding="async" src="fotos/cancha-celeste.webp" width="900" height="1122" loading="lazy" alt="La cancha cubierta, con el piso fucsia y celeste y el mural de GOAT al fondo"><figcaption>La cancha cubierta</figcaption></figure>
         <figure><video src="fotos/padel.mp4" poster="fotos/padel.jpg" width="528" height="704" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><figcaption>Un saque en la cancha de pádel</figcaption></figure>
         <figure><video src="fotos/basquet.mp4" poster="fotos/basquet.jpg" width="528" height="704" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><figcaption>El mural de la cabra</figcaption></figure>
-        <figure class="ancha"><img src="fotos/equipo.webp" width="1100" height="684" loading="lazy" alt="Cuatro jugadores sonríen con sus paletas junto a la red de pádel"><figcaption>Después del partido</figcaption></figure>
-        <figure><img src="fotos/cancha-rosa.webp" width="900" height="1125" loading="lazy" alt="La red de vóley armada en la cancha cubierta, con los murales de básquet detrás"><figcaption>Lista para jugar al vóley</figcaption></figure>
+        <figure class="ancha"><img decoding="async" src="fotos/equipo.webp" width="1100" height="684" loading="lazy" alt="Cuatro jugadores sonríen con sus paletas junto a la red de pádel"><figcaption>Después del partido</figcaption></figure>
+        <figure><img decoding="async" src="fotos/cancha-rosa.webp" width="900" height="1125" loading="lazy" alt="La red de vóley armada en la cancha cubierta, con los murales de básquet detrás"><figcaption>Lista para jugar al vóley</figcaption></figure>
         <figure><video src="fotos/voley.mp4" poster="fotos/voley.jpg" width="528" height="704" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><figcaption>Detrás de la red</figcaption></figure>
       </div>
     </div>
@@ -110,25 +118,31 @@
   </section>
 </main>
 </div>
-<footer class="pie"><picture><source media="(min-width: 900px)" srcset="fotos/pie-ancho.webp" width="2016" height="868"><img src="fotos/pie-alto.webp" width="860" height="1520" loading="lazy" alt="El mural de GOAT: una cabra con anteojos y la frase Greatest of all time"></picture><div class="cont"><p>GOAT, Espacio Recreativo y Deportivo. Río Gallegos.</p><p class="pie-demo">Propuesta de página, no es el sitio oficial. Los turnos, cupos y personas que ves son de ejemplo.</p><div class="pie-links"><button type="button" class="priv" data-privacidad>Cómo cuidamos tus datos</button><a href="#panel">Ingreso de recepción</a></div></div></footer>
+<footer class="pie"><picture><source media="(min-width: 900px)" srcset="fotos/pie-ancho.webp" width="2016" height="868"><img decoding="async" src="fotos/pie-alto.webp" width="860" height="1520" loading="lazy" alt="El mural de GOAT: una cabra con anteojos y la frase Greatest of all time"></picture><div class="cont"><p>GOAT, Espacio Recreativo y Deportivo. Río Gallegos.</p><p class="pie-demo">Propuesta de página, no es el sitio oficial. Los turnos, cupos y personas que ves son de ejemplo.</p><div class="pie-links"><button type="button" class="priv" data-privacidad hidden>Cómo cuidamos tus datos</button><a href="#panel">Ingreso del equipo</a></div></div></footer>
 <button type="button" class="flota-wa" id="flota" data-wa="menu" aria-label="Escribir por WhatsApp"></button>
 <dialog class="hoja" id="hoja" aria-labelledby="hoja-tit"><div class="hoja-in" id="hoja-in"></div></dialog>
 <div class="panel" id="panel" hidden>
-  <header class="p-cab"><span class="p-logo" aria-hidden="true"></span><div class="p-quien"><label for="p-rol">Entraste como</label><select id="p-rol"><option>Recepción</option><option>Administración</option><option>Contenidos</option></select></div><button type="button" class="btn turquesa" id="p-salir">Ver la web</button></header>
-  <p class="p-demo">Demostración · sin reservas reales</p>
-  <main class="p-main" id="p-main" tabindex="-1"></main>
-  <nav class="p-tabs" id="p-tabs" aria-label="Secciones del panel"></nav>
+  <div id="p-ingreso" hidden></div>
+  <div class="p-dentro" id="p-dentro" hidden>
+    <aside class="p-rail">
+      <span class="p-logo" aria-hidden="true"></span>
+      <nav id="p-tabs" aria-label="Secciones del panel"></nav>
+      <div class="p-fin"><button type="button" id="p-salir">Ver la web</button><button type="button" id="p-cerrar">Salir</button></div>
+    </aside>
+    <main class="p-main" id="p-main" tabindex="-1"></main>
+    <p class="p-demo">Demostración, sin reservas reales. Entraste como <b id="p-rol"></b>.</p>
+  </div>
   <p class="p-aviso" id="p-aviso" role="status"></p>
 </div>
-<script src="gsap.min.js?v=629e8188" defer></script>
-<script src="nucleo.js?v=629e8188" defer></script>
-<script src="logo.js?v=629e8188" defer></script>
-<script src="data.js?v=629e8188" defer></script>
-<script src="escena.js?v=629e8188" defer></script>
-<script src="chicos.js?v=629e8188" defer></script>
-<script src="pintura.js?v=629e8188" defer></script>
-<script src="web.js?v=629e8188" defer></script>
-<script src="panel.js?v=629e8188" defer></script>
-<script src="inicio.js?v=629e8188" defer></script>
+<script src="gsap.min.js?v=123a932d" defer></script>
+<script src="nucleo.js?v=123a932d" defer></script>
+<script src="logo.js?v=123a932d" defer></script>
+<script src="data.js?v=123a932d" defer></script>
+<script src="escena.js?v=123a932d" defer></script>
+<script src="chicos.js?v=123a932d" defer></script>
+<script src="pintura.js?v=123a932d" defer></script>
+<script src="web.js?v=123a932d" defer></script>
+<script src="panel.js?v=123a932d" defer></script>
+<script src="inicio.js?v=123a932d" defer></script>
 </body>
 </html>

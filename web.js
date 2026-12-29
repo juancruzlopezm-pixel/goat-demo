@@ -40,23 +40,16 @@
   function valor(id) { var i = document.getElementById(id); return i ? i.value : ''; }
   function mal(id, t) { var n = document.getElementById(id + '-mal'); if (n) n.textContent = t; var i = document.getElementById(id); if (i) i.focus(); }
   function personales() { return [campo('p-nombre', 'Tu nombre', { type: 'text', autocomplete: 'name', maxlength: 60, value: quien.nombre, enterkeyhint: 'next' }), campo('p-tel', 'Tu celular', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: 20, value: quien.tel, placeholder: '2966 123456', enterkeyhint: 'send' })]; }
-  /* ---------- Privacidad: se abre desde el pie y desde cada formulario, sin perder lo escrito ---------- */
-  function cuidado(envio) {
-    return el('button', { type: 'button', class: 'priv', text: 'Cómo cuidamos tus datos', onclick: function () {
-      if (envio.disabled) return;
-      var antes = Array.prototype.slice.call(dentro.childNodes), tecla = dentro.onkeydown, act = hoja.actualizar, y = dentro.scrollTop;
-      privacidad(function () { dentro.replaceChildren.apply(dentro, antes); dentro.onkeydown = tecla; hoja.actualizar = act; dentro.scrollTop = y; $('.priv', dentro).focus({ preventScroll: true }); });
-    } });
-  }
-  function privacidad(volver) {
+  /* ---------- Privacidad: guardada, por ahora sin botón a la vista ---------- */
+  function privacidad() {
     function parte(t, l) { return el('div', null, [el('h3', { text: t }), el('ul', null, l.map(function (x) { return el('li', { text: x }); }))]); }
     abrir('Cómo cuidamos tus datos', [el('div', { class: 'politica' }, [
-      G.db.demo ? parte('En esta demostración', ['Lo que escribís queda solo en este dispositivo. No se le envía a GOAT ni a nadie.', 'Usá nombres y números inventados.', 'Para borrarlo: Ver el panel, entrar como Administración, Más, Volver a los datos de ejemplo.', 'La página no usa publicidad ni mide tus visitas.']) : null,
+      G.db.demo ? parte('En esta demostración', ['Lo que escribís queda solo en este dispositivo. No se le envía a GOAT ni a nadie.', 'Usá nombres y números inventados.', 'Para borrarlo: Ver el panel, Ajustes, Volver a los datos de ejemplo.', 'La página no usa publicidad ni mide tus visitas.']) : null,
       G.db.demo ? el('p', { class: 'aviso', text: 'Lo que sigue es un borrador para la página real. Lo tiene que revisar y aprobar GOAT.' }) : null,
       parte('Qué se pide', ['Tu nombre y tu celular, para responderte.', 'Tu nombre y tus reservas quedan guardados en tu celular, para que no los escribas de nuevo.', 'De los chicos, solo la edad. Los datos los carga un adulto.', 'Para eventos: la fecha, cuántos van y, si es un curso, el colegio.']),
       parte('Para qué se usan', ['Para confirmar turnos, vacantes y eventos. No para venderlos ni para publicidad.', 'Los ve solo el personal de GOAT que atiende las reservas.', 'Si elegís escribir por WhatsApp, esa conversación sigue las reglas de WhatsApp.']),
       parte('Tus derechos', ['Podés pedirle a GOAT ver, corregir o borrar tus datos, por WhatsApp al ' + tel(sitio.ajustes.wa) + '.', 'En Argentina los protege la Ley 25.326. El organismo de control es la Agencia de Acceso a la Información Pública.'])
-    ]), btn(volver ? 'Volver al formulario' : 'Listo', 'negro', function () { if (volver) volver(); else hoja.close(); })]);
+    ]), btn('Listo', 'negro', G.cerrarHoja)]);
   }
   function revisar() { var n = valor('p-nombre').trim(), t = valor('p-tel'); quien.nombre = n; quien.tel = t; if (n.length < 2 || /[<>@\/\d]/.test(n)) { mal('p-nombre', G.MSG.nombre); return false; } if (!G.tel(t)) { mal('p-tel', G.MSG.tel); return false; } recuerda(); return true; }
   function pasito(v, min, max, nom, alCambiar) { var b = el('b', { 'aria-live': 'polite', text: v }), m = el('button', { type: 'button', 'aria-label': 'Restar ' + nom }, [G.icono('menos')]), p = el('button', { type: 'button', 'aria-label': 'Sumar ' + nom }, [G.icono('mas')]); function pon(x) { v = Math.max(min, Math.min(max, x)); b.textContent = v; m.disabled = v <= min; p.disabled = v >= max; } m.onclick = function () { pon(v - 1); alCambiar(v); }; p.onclick = function () { pon(v + 1); alCambiar(v); }; pon(v); return el('div', { class: 'pasito' }, [m, b, p]); }
@@ -154,7 +147,7 @@
     if (S.fecha !== f.fecha) fija.seleccionar(f.fecha);
     T.personas = f.cupo > 1 ? Math.min(T.personas, f.quedan) : 1;
     var pers = f.cupo > 1 ? el('div', { class: 'chico-cab' }, [el('span', { text: '¿Cuántos van?' }), pasito(T.personas, 1, f.quedan, 'personas', function (v) { T.personas = v; })]) : null;
-    abrir('¿A nombre de quién?', [resumen(f), el('button', { type: 'button', class: 'volver', text: 'Cambiar el horario', onclick: function () { if (b.disabled) return; revisarSuave(); T.fecha = f.fecha; elegirHora(); } }), pers].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin reservas reales. ' : '') + (f.auto ? 'Se confirma en el momento.' : 'Te guardamos el lugar ' + (Date.parse(f.fecha + 'T' + G.hhmm(f.ini) + ':00-03:00') - Date.now() < r * 6e4 ? 'hasta la hora del turno' : r % 60 ? r + ' minutos' : r === 60 ? '1 hora' : r / 60 + ' horas') + ' mientras GOAT lo confirma.') }), cuidado(b), avisos, b]));
+    abrir('¿A nombre de quién?', [resumen(f), el('button', { type: 'button', class: 'volver', text: 'Cambiar el horario', onclick: function () { if (b.disabled) return; revisarSuave(); T.fecha = f.fecha; elegirHora(); } }), pers].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin reservas reales. ' : '') + (f.auto ? 'Se confirma en el momento.' : 'Te guardamos el lugar ' + (Date.parse(f.fecha + 'T' + G.hhmm(f.ini) + ':00-03:00') - Date.now() < r * 6e4 ? 'hasta la hora del turno' : r % 60 ? r + ' minutos' : r === 60 ? '1 hora' : r / 60 + ' horas') + ' mientras GOAT lo confirma.') }), avisos, b]));
     enter(enviar);
     function enviar() {
       if (b.disabled || !revisar()) return; b.disabled = true; $('span', b).textContent = f.auto ? 'Reservando…' : 'Enviando…'; var llave = T.clave;
@@ -216,7 +209,7 @@
       });
       if (chicos.length < 4) filas.append(btn('Sumar otro chico', 'tenue', function () { chicos.push(nuevo(chicos[chicos.length - 1].edad)); pintar(); }, 'mas')); $('span', b).textContent = chicos.length > 1 ? 'Pedir las ' + chicos.length + ' vacantes' : 'Pedir la vacante';
     }
-    pintar(); abrir(a.nombre, [a.falta ? el('p', { text: a.falta }) : a.profe ? el('p', { text: 'Con ' + a.profe + '.' }) : null, filas].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin vacantes reales. ' : '') + 'De los chicos pedimos solo la edad.' }), cuidado(b), avisos, b])); enter(enviar);
+    pintar(); abrir(a.nombre, [a.falta ? el('p', { text: a.falta }) : a.profe ? el('p', { text: 'Con ' + a.profe + '.' }) : null, filas].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin vacantes reales. ' : '') + 'De los chicos pedimos solo la edad.' }), avisos, b])); enter(enviar);
     function enviar() {
       if (b.disabled) return; var falta = chicos.some(function (c) { return c.lleno && !c.espera; });
       if (falta) { G.vaciar(avisos).append(el('p', { class: 'aviso error', role: 'alert', text: 'Marcá la lista de espera o elegí otro grupo.' })); return; } if (!revisar()) return; b.disabled = true;
@@ -243,7 +236,7 @@
   var MOD = { cancha: ['Cumple en la cancha', 'un cumple en la cancha'], acuatico: ['Cumple en la pileta', 'un cumple en la pileta'], camp: ['GOAT Camp', 'el GOAT Camp'] };
   function evento(mod) {
     var camp = mod === 'camp', k = clave(), avisos = el('div'), b = btn(camp ? 'Pedir la propuesta' : 'Consultar la fecha', 'fucsia', enviar);
-    abrir(MOD[mod][0], [camp ? campo('e-col', 'Colegio y curso', { type: 'text', maxlength: 80, placeholder: 'Escuela y división' }) : campo('e-fecha', 'Fecha que te gustaría', { type: 'date', min: G.hoy(), max: G.sumar(G.hoy(), 365) }), campo('e-cant', camp ? '¿Cuántos chicos van, más o menos?' : '¿Cuántos invitados, más o menos?', { type: 'text', inputmode: 'numeric', maxlength: 3 })].concat(personales(), [el('p', { text: G.db.demo ? 'Demostración. Esta consulta no se envía a GOAT ni reserva la fecha.' : 'La fecha no queda reservada hasta que GOAT te confirme.' }), cuidado(b), avisos, b])); enter(enviar);
+    abrir(MOD[mod][0], [camp ? campo('e-col', 'Colegio y curso', { type: 'text', maxlength: 80, placeholder: 'Escuela y división' }) : campo('e-fecha', 'Fecha que te gustaría', { type: 'date', min: G.hoy(), max: G.sumar(G.hoy(), 365) }), campo('e-cant', camp ? '¿Cuántos chicos van, más o menos?' : '¿Cuántos invitados, más o menos?', { type: 'text', inputmode: 'numeric', maxlength: 3 })].concat(personales(), [el('p', { text: G.db.demo ? 'Demostración. Esta consulta no se envía a GOAT ni reserva la fecha.' : 'La fecha no queda reservada hasta que GOAT te confirme.' }), avisos, b])); enter(enviar);
     function enviar() {
       if (b.disabled) return; var f = valor('e-fecha'), n = +valor('e-cant'), col = valor('e-col').trim(); if (!camp && (!f || f < G.hoy())) return mal('e-fecha', 'Elegí una fecha de hoy en adelante.'); if (camp && col.length < 3) return mal('e-col', 'Escribí el colegio.'); if (!(Number.isInteger(n) && n >= 1 && n <= 400)) return mal('e-cant', G.MSG.cantidad); if (!revisar()) return; b.disabled = true;
       G.db.consultar({ clave: k, mod: mod, fecha: f || null, cantidad: n, colegio: col, nombre: quien.nombre, tel: quien.tel }).then(function (r) { G.mios.sumar(k); mios();
@@ -265,8 +258,8 @@
   /* ---------- Actividades y eventos: un afiche entero, y al tocarlo, todo lo demás ---------- */
   var ARTE = { colonia: ['colonia', 1126], acuatico: ['cumple-pileta', 1128], campus: ['campus', 1181], natacion: ['natacion', 1122], clases: ['clase-padel', 1122], camp: ['camp', 1079] }, DIBUJO = { cancha: 'cumple' }, ALT = { colonia: 'Una profe juega con un grupo de chicos en el parque de GOAT', acuatico: 'Afiche de cumpleaños acuáticos: una nena se ríe en un flotador', campus: 'Afiche del campus de fútbol, con edades, horarios y quincenas', natacion: 'Afiche del curso de natación para niños, con días y horarios', clases: 'Un jugador de pádel a punto de pegarle a la pelota', camp: 'Afiche del GOAT Camp: carpas iluminadas de noche en el predio' };
   function arte(id, contar) {
-    if (ARTE[id]) return el('img', { src: ruta(ARTE[id][0]), width: 900, height: ARTE[id][1], loading: 'lazy', alt: contar ? ALT[id] : '' });
-    var c = el('canvas', { 'aria-hidden': 'true' }), n = el('span', { class: 'dibujo' }, [el('img', { src: ruta('fondo-' + DIBUJO[id]), width: 900, height: 1125, loading: 'lazy', alt: '' }), c]); G.escenita(c, DIBUJO[id]); return n;
+    if (ARTE[id]) return el('img', { src: ruta(ARTE[id][0]), width: 900, height: ARTE[id][1], loading: 'lazy', decoding: 'async', alt: contar ? ALT[id] : '' });
+    var c = el('canvas', { 'aria-hidden': 'true' }), n = el('span', { class: 'dibujo' }, [el('img', { src: ruta('fondo-' + DIBUJO[id]), width: 900, height: 1125, loading: 'lazy', decoding: 'async', alt: '' }), c]); G.escenita(c, DIBUJO[id]); return n;
   }
   function ruta(n) { return (G.FOTOS && G.FOTOS[n]) || 'fotos/' + n + '.webp'; }
   function afiche(id, titulo, linea, pide, f) { return el('button', { type: 'button', class: 'afiche', 'data-act': id, onclick: f }, [arte(id), el('span', null, [el('b', { text: titulo }), el('small', { text: linea }), el('em', { text: pide })])]); }
@@ -290,16 +283,19 @@
   function novedades() { var c = G.vaciar($('#nove')); $('#novedades').hidden = !sitio.novedades.length; sitio.novedades.forEach(function (n) { c.append(el('li', null, [el('button', { type: 'button', class: 'nota', onclick: function () { novedad(n); } }, [el('b', { text: n.titulo }), n.hasta ? el('span', { text: 'Hasta el ' + +n.hasta.slice(8) + ' de ' + G.MESES[+n.hasta.slice(5, 7) - 1] }) : null])])); }); }
   function clases() { whatsapp('padel', 'CLASES DE PÁDEL\n¡Hola!' + (quien.nombre ? ' Soy ' + quien.nombre + '.' : '') + ' Quiero coordinar una clase de pádel con Mauro. ¿Qué días y horarios hay?'); }
 
-  /* ---------- Portada: el próximo turno libre de cada deporte, a un toque ---------- */
+  /* ---------- Portada: qué se puede jugar. Al tocar un símbolo se baja a sus días y horarios ---------- */
   function elegir(id) { if (!sitio || !ofrecido(id)) return; dep = id; turnos(); }
+  function bajar(id) { elegir(id); $('#deportes').scrollIntoView({ behavior: G.quieto() ? 'auto' : 'smooth', block: 'start' }); var b = $('.deporte[data-cancha=' + id + ']'); b.focus({ preventScroll: true }); }
   var mostrados = '';
+  function simbolo(id) {
+    var cv = el('canvas', { width: 156, height: 156, 'aria-hidden': 'true' }), c = cv.getContext('2d'), i; G.pelota(c, 78, id === 'pileta' ? 66 : 78, id === 'pileta' ? 58 : 70, id);
+    if (id === 'pileta') { c.beginPath(); c.moveTo(0, 156); for (i = 0; i <= 156; i += 6) c.lineTo(i, 112 + Math.sin(i / 12.4) * 7); c.lineTo(156, 156); c.closePath(); c.fillStyle = '#10CDDD'; c.fill(); c.lineWidth = 7; c.strokeStyle = '#101014'; c.beginPath(); for (i = 0; i <= 156; i += 6) c[i ? 'lineTo' : 'moveTo'](i, 112 + Math.sin(i / 12.4) * 7); c.stroke(); }
+    return cv;
+  }
   function proximos() {
     var l = deportes(); return Promise.all(l.map(function (d) { return G.db.proximos(d.id, 1); })).then(function (p) {
-      var igual = G.hoy() + JSON.stringify(p) + l.map(function (d) { return d.id; }); if (igual === mostrados) return; mostrados = igual; var c = G.vaciar($('#tab-turnos'));
-      l.forEach(function (d, i) {
-        var f = p[i][0], cv = el('canvas', { width: 104, height: 104, 'aria-hidden': 'true' }); if (f) f.dep = d.id; G.pelota(cv.getContext('2d'), 52, 52, 47, d.id);
-        c.append(el('button', { type: 'button', 'data-dep': d.id, 'aria-label': f ? 'Reservar ' + d.nombre + ' ' + G.fLarga(f.fecha) + ' a las ' + G.hhmm(f.ini) : d.nombre + ', ver otros días', onclick: function () { elegir(d.id); if (f) reservar(f); else G.ir('#turnos'); } }, [cv, el('b', { text: d.nombre }), el('span', { text: f ? G.fCorta(f.fecha) : 'Completo' }), f ? el('strong', { text: G.hhmm(f.ini) }) : null]));
-      });
+      var igual = l.map(function (d, i) { return d.id + p[i].length; }).join(); if (igual === mostrados) return; mostrados = igual; var c = G.vaciar($('#tab-turnos'));
+      l.forEach(function (d, i) { c.append(el('button', { type: 'button', 'data-dep': d.id, class: p[i].length ? null : 'lleno', 'aria-label': d.nombre + (p[i].length ? ', ver horarios' : ', completo por ahora'), onclick: function () { bajar(d.id); } }, [simbolo(d.id)])); });
     });
   }
 
@@ -329,11 +325,11 @@
     return E[r.estado];
   }
   /* ---------- Navegación interna, sin depender de la dirección ---------- */
-  G.ir = function (h) {
+  G.ir = function (h, ya) { // ya: quien llega por un enlace cae directo en su parte, sin ver pasar la página
     if (h.indexOf('#panel') === 0 && G.verPanel) { try { if (location.hash !== '#panel') history.pushState(null, '', '#panel'); } catch (e) { /* vista previa cerrada */ } G.verPanel(true); return; } // con esto, "atrás" vuelve a la web
     if (h.indexOf('#turnos/') === 0) { elegir(h.slice(8)); h = '#turnos'; }
     if (h.indexOf('#novedad/') === 0) { var n = sitio.novedades.filter(function (x) { return x.id === h.slice(9); })[0]; if (n) novedad(n); else $('#actividades').scrollIntoView(); return; }
-    var d = document.getElementById(h.slice(1)); if (!d) return; if (h !== '#inicio') try { history.replaceState(null, '', h); } catch (e) { /* vista previa cerrada */ } d.scrollIntoView({ behavior: G.quieto() ? 'auto' : 'smooth', block: 'start' }); if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1'); d.style.outline = 'none'; d.focus({ preventScroll: true });
+    var d = document.getElementById(h.slice(1)); if (!d) return; if (h !== '#inicio') try { history.replaceState(null, '', h); } catch (e) { /* vista previa cerrada */ } d.scrollIntoView({ behavior: ya ? 'instant' : G.quieto() ? 'auto' : 'smooth', block: 'start' }); if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1'); d.style.outline = 'none'; d.focus({ preventScroll: true });
   };
   G.iniciarWeb = function () {
     hoja = $('#hoja'); dentro = $('#hoja-in'); $('.logo').append(G.logo('#10CDDD', '#F238AB')); Object.assign(quien, lee('goat-yo', {}));
@@ -359,13 +355,24 @@
       else if (minuto !== G.ahora()) { minuto = G.ahora(); proximos(); turnos(); mios(); if (hoja.open && hoja.actualizar) hoja.actualizar(); }
     }, 15000);
     return refrescar().then(function () {
-      // La barra de arriba marca por dónde vas. El WhatsApp flotante se va cuando ya hay otro a la vista.
-      var L = $$('.cab-nav a'), flota = $('#flota'), ahora = ''; function ver() {
-        var id = ''; L.forEach(function (a) { var r = document.getElementById(a.getAttribute('href').slice(1)).getBoundingClientRect(); if (r.top < innerHeight * 0.4 && r.bottom > 80) id = a.getAttribute('href'); }); if ($('#contacto').getBoundingClientRect().top < innerHeight * 0.5) id = '#goat';
-        if (id !== ahora) { ahora = id; L.forEach(function (a) { var si = a.getAttribute('href') === id; if (si) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); if (si) { var n = a.parentNode; n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; } }); }
-        flota.classList.toggle('fuera', $('.hero').getBoundingClientRect().bottom > innerHeight * 0.6 || $('#contacto').getBoundingClientRect().top < innerHeight * 0.75);
-      } addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver); ver(); G.pintura();
-      try { if (location.hash.length > 1) G.ir(location.hash); } catch (e) { /* vista previa cerrada */ }
+      // La barra de arriba marca por dónde vas. Se mira una vez por cuadro, y mientras la página baja sola queda fija en lo que tocaste.
+      var L = $$('.cab-nav a').map(function (a) { return [a, document.getElementById(a.getAttribute('href').slice(1))]; }), flota = $('#flota'), ahora = null, espera = false, fijo = 0;
+      function marcar(id) { if (id === ahora) return; ahora = id; L.forEach(function (x) { if (x[1].id === id) { x[0].setAttribute('aria-current', 'true'); var n = x[0].parentNode; if (n.scrollWidth > n.clientWidth) n.scrollLeft = x[0].offsetLeft - (n.clientWidth - x[0].offsetWidth) / 2; } else x[0].removeAttribute('aria-current'); }); }
+      function ver() {
+        espera = false; var alto = innerHeight, id = '', fin = $('#contacto').getBoundingClientRect().top, turno = $('#turnos').getBoundingClientRect().bottom;
+        flota.classList.toggle('fuera', turno > alto * 0.5 || fin < alto * 0.75); if (performance.now() < fijo) return;
+        L.forEach(function (x) { var r = x[1].getBoundingClientRect(); if (r.top < alto * 0.4 && r.bottom > 80) id = x[1].id; }); marcar(fin < alto * 0.5 ? 'goat' : id);
+      }
+      function pedir() { if (!espera) { espera = true; requestAnimationFrame(ver); } }
+      $('.cab-nav').addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; fijo = 0; marcar(a.getAttribute('href').slice(1)); fijo = performance.now() + 900; setTimeout(pedir, 920); });
+      addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', pedir); ver(); G.pintura();
+      // Quien llega por un enlace cae en su parte. Se acomoda otra vez cuando terminan de cargar letras y fotos, salvo que ya haya tocado algo.
+      var enlace = ''; try { enlace = location.hash; } catch (e) { /* vista previa cerrada */ }
+      if (enlace.length > 1) {
+        var toco = false; ['pointerdown', 'wheel', 'keydown'].forEach(function (n) { addEventListener(n, function () { toco = true; }, { once: true, passive: true }); });
+        G.ir(enlace, true); var otra = function () { if (!toco && enlace !== '#panel' && enlace.indexOf('#novedad/') < 0) G.ir(enlace, true); };
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { requestAnimationFrame(otra); }); if (document.readyState !== 'complete') addEventListener('load', function () { requestAnimationFrame(otra); }); setTimeout(otra, 450);
+      }
       window.goatListo = true;
     });
   };
