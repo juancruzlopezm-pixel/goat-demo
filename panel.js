@@ -1,7 +1,7 @@
 /* Panel de recepción: pensado para usarlo con una mano, desde el celular. */
 (function () {
   'use strict';
-  var G = window.G, $ = G.$, el = G.el, s = null, vista = 'hoy', dia = G.hoy(), ultimoDia = dia, modo = 'dia', espSem = 'padel', busca = '', eventoAgenda = '', tm;
+  var G = window.G, $ = G.$, el = G.el, s = null, vista = 'hoy', dia = G.hoy(), ultimoDia = dia, modo = 'dia', espSem = 'padel', busca = '', desdeWeb = false, eventoAgenda = '', tm;
   G.rol = 'Recepción';
   var TABS = [['hoy', 'Hoy', 'sol'], ['agenda', 'Agenda', 'cal'], ['pedidos', 'Pedidos', 'bandeja'], ['cupos', 'Cupos', 'gente'], ['mas', 'Más', 'ajustes']];
   function btn(t, c, f, dis) { return el('button', { type: 'button', class: 'btn ' + c, onclick: f, disabled: dis, text: t }); }
@@ -19,7 +19,7 @@
   function falta(t) { var m = Math.max(0, Math.round((t.vence - Date.now()) / 6e4)); return m < 60 ? 'Vence en ' + m + ' min' : 'Vence en ' + Math.floor(m / 60) + ' h ' + m % 60 + ' min'; }
   function quees(t) { return t.tipo === 'turno' ? G.dep(t.deporte).nombre + (E(t.espacio).cupo > 1 ? ', ' + t.personas + (t.personas === 1 ? ' persona' : ' personas') : '') : t.tipo === 'evento' ? 'Evento en ' + E(t.espacio).nombre.toLowerCase() : E(t.espacio).nombre; }
   function tel(t) { return t ? t.slice(0, 4) + ' ' + t.slice(4) : ''; }
-  function wa(t, txt) { G.abrirHoja('Mensaje para ' + t.nombre.split(' ')[0], [el('p', { text: 'En el panel real se abre WhatsApp con el ' + tel(t.tel) + '. En la demostración no se manda nada.' }), el('p', { class: 'mensaje', text: txt }), btn('Listo', 'negro', G.cerrarHoja)]); }
+  function wa(t, txt) { if ($('#panel').hidden) return; G.abrirHoja('Mensaje para ' + t.nombre.split(' ')[0], [el('p', { text: 'En el panel real se abre WhatsApp con el ' + tel(t.tel) + '. En la demostración no se manda nada.' }), el('p', { class: 'mensaje', text: txt }), btn('Listo', 'negro', G.cerrarHoja)]); }
   function fijos(e, f) { return s.fijos.filter(function (x) { return x.espacio === e && x.dias.indexOf(G.dow(f)) >= 0 && (!x.desde || f >= x.desde) && (!x.hasta || f <= x.hasta); }); }
   function campo(id, etq, at, hijos) { var t = at.tag || 'input'; delete at.tag; return el('div', { class: 'campo' }, [el('label', { for: id, text: etq }), el(t, Object.assign({ id: id }, at), hijos)]); }
   function v(id) { var n = document.getElementById(id); return n ? (n.type === 'checkbox' ? n.checked : n.value) : ''; }
@@ -39,9 +39,9 @@
         el('section', null, [el('h2', { text: 'Lo que viene hoy' }), el('div', { class: 'p-filas' }, l.length ? l.map(function (t) { return fila(t); }) : [el('p', { class: 'p-nada', text: 'Nada más por hoy.' })])])])];
   }
   function fila(t, acc) {
-    var c = [el('span', { class: 'hora', text: G.hhmm(t.ini) }), el('span', null, [el('b', { text: t.nombre }), quees(t) + (!vivo(t) ? ', ' + t.estado : '') + (t.fecha !== G.hoy() || acc ? ', ' + G.fCorta(t.fecha).toLowerCase() : '') + (t.estado === 'pendiente' ? '. ' : ''), t.estado === 'pendiente' ? el('span', { class: 'vence', text: falta(t) }) : null])];
+    var c = [el('span', { class: 'hora', text: G.hhmm(t.ini) }), el('span', null, [el('b', { text: t.nombre }), quees(t) + (!vivo(t) || vista === 'pedidos' && t.estado === 'confirmado' ? ', ' + t.estado : '') + (t.fecha !== G.hoy() || acc ? ', ' + G.fCorta(t.fecha).toLowerCase() : '') + (t.estado === 'pendiente' ? '. ' : ''), t.estado === 'pendiente' ? el('span', { class: 'vence', text: falta(t) }) : null])];
     if (!acc) return el('button', { type: 'button', class: 'p-item ' + (t.estado === 'pendiente' ? '' : color(t)), onclick: function () { ficha(t); } }, c);
-    return el('div', { class: 'p-item' }, c.concat([el('div', { class: 'p-acc' }, [btn('Confirmar', 'turquesa', function (e) { var b = e.currentTarget; b.disabled = true; hacer(G.db.turno(t.id, 'confirmar'), 'Turno confirmado.').then(function (t) { if (!$('#hoja').open) wa(t, '¡Hola, ' + t.nombre.split(' ')[0] + '! Tu turno de ' + G.dep(t.deporte).nombre.toLowerCase() + ' del ' + G.fLarga(t.fecha) + ' a las ' + G.hhmm(t.ini) + ' está confirmado (' + t.codigo + '). Te esperamos en GOAT.'); }, function () { b.disabled = false; }); }), btn('Rechazar', 'tenue', function () { hacer(G.db.turno(t.id, 'rechazar'), 'Rechazado. El lugar quedó libre.').catch(calla); }), btn('Ver', 'tenue', function () { ficha(t); })])]));
+    return el('div', { class: 'p-item' }, c.concat([el('div', { class: 'p-acc' }, [btn('Confirmar', 'turquesa', function (e) { var b = e.currentTarget; b.disabled = true; hacer(G.db.turno(t.id, 'confirmar'), 'Turno confirmado.').then(function (t) { if (desdeWeb && busca === t.codigo) { quitarFiltroDemo(); pintar(); } if (!$('#hoja').open) wa(t, '¡Hola, ' + t.nombre.split(' ')[0] + '! Tu turno de ' + G.dep(t.deporte).nombre.toLowerCase() + ' del ' + G.fLarga(t.fecha) + ' a las ' + G.hhmm(t.ini) + ' está confirmado (' + t.codigo + '). Te esperamos en GOAT.'); }, function () { b.disabled = false; }); }), btn('Rechazar', 'tenue', function () { hacer(G.db.turno(t.id, 'rechazar'), 'Rechazado. El lugar quedó libre.').catch(calla); }), btn('Ver', 'tenue', function () { ficha(t); })])]));
   }
 
   /* ---------- Ficha de un turno ---------- */
@@ -141,7 +141,7 @@
   function pedidos() {
     var q = busca.toLowerCase().trim(), entra = function (x) { return !q || (x.nombre + ' ' + x.codigo + ' ' + x.tel).toLowerCase().indexOf(q) >= 0; }, act = function (id) { return s.actividades.filter(function (a) { return a.id === id; })[0]; }, r = [];
     var t = s.turnos.filter(function (x) { return x.tipo === 'turno' && entra(x) && (q || x.estado === 'pendiente'); }).sort(function (a, b) { return (a.vence || 0) - (b.vence || 0); }), i = s.inscripciones.filter(function (x) { return entra(x) && (q || x.estado === 'pendiente' || x.estado === 'espera'); }), c = s.consultas.filter(function (x) { return entra(x) && (q || x.estado === 'nueva'); });
-    var inp = el('input', { type: 'search', id: 'p-busca', value: busca, placeholder: 'Nombre, celular o código', autocomplete: 'off', oninput: function (e) { busca = e.target.value; var p = e.target.selectionStart; pintar(); var n = document.getElementById('p-busca'); n.focus(); n.setSelectionRange(p, p); } }); r.push(el('h1', { text: 'Pedidos' }), el('div', { class: 'campo' }, [el('label', { for: 'p-busca', text: 'Buscar en todo' }), inp]));
+    var inp = el('input', { type: 'search', id: 'p-busca', value: busca, placeholder: 'Nombre, celular o código', autocomplete: 'off', oninput: function (e) { desdeWeb = false; busca = e.target.value; var p = e.target.selectionStart; pintar(); var n = document.getElementById('p-busca'); n.focus(); n.setSelectionRange(p, p); } }); r.push(el('h1', { text: 'Pedidos' }), el('div', { class: 'campo' }, [el('label', { for: 'p-busca', text: 'Buscar en todo' }), inp]));
     function sec(tit, l, f, nada) { if (q && !l.length) return; r.push(el('section', null, [el('h2', { text: tit + (l.length ? ' (' + l.length + ')' : '') }), el('div', { class: 'p-filas dos-col' }, l.length ? l.map(f) : [el('p', { class: 'p-nada', text: nada })])])); }
     sec('Turnos', t, function (x) { return fila(x, x.estado === 'pendiente'); }, 'No hay turnos por confirmar.');
     sec('Vacantes', i, function (x) { var a = act(x.act), g = a.grupos.filter(function (y) { return y.id === x.grupo; })[0], esp = x.estado === 'espera', lleno = g && g.quedan < 1; return el('div', { class: 'p-item' }, [el('span', { class: 'hora', text: x.edad + ' a.' }), el('span', null, [el('b', { text: x.nombre }), a.nombre + (g ? ', ' + (g.periodo ? g.periodo + ', ' : '') + g.nombre : '') + (esp ? '. En espera' : x.estado === 'confirmada' ? '. Confirmada' : x.estado === 'cancelada' ? '. Dada de baja' : '. Pendiente') + ' · ' + x.codigo]), x.estado === 'confirmada' || x.estado === 'cancelada' ? null : el('div', { class: 'p-acc' }, [btn(esp ? (lleno ? 'Grupo completo' : 'Darle la vacante') : 'Confirmar', 'turquesa', function () { hacer(G.db.inscripcion(x.id, 'confirmada'), 'Vacante confirmada.').then(function () { if (!$('#hoja').open) wa(x, '¡Hola, ' + x.nombre.split(' ')[0] + '! La vacante ' + x.codigo + ' en ' + a.nombre + ' está confirmada.'); }, calla); }, esp && lleno), btn('Dar de baja', 'tenue', function () { hacer(G.db.inscripcion(x.id, 'cancelada'), 'Dada de baja.').catch(calla); })])]); }, 'No hay vacantes por contestar.');
@@ -200,7 +200,8 @@
     var p = s.turnos.filter(function (t) { return t.estado === 'pendiente'; }).length + s.inscripciones.filter(function (i) { return i.estado === 'pendiente'; }).length + s.consultas.filter(function (c) { return c.estado === 'nueva'; }).length, t = G.vaciar($('#p-tabs')); t.hidden = G.rol === 'Contenidos';
     TABS.forEach(function (x) { t.append(el('button', { type: 'button', 'aria-current': vista === x[0] ? 'page' : null, 'aria-label': x[0] === 'pedidos' && p ? 'Pedidos, ' + p + ' sin contestar' : null, onclick: function () { ir(x[0]); } }, [G.icono(x[2]), x[1], x[0] === 'pedidos' && p ? el('i', { text: p }) : null])); });
   }
-  function ir(v2) { vista = v2; pintar(); scrollTo({ top: 0, behavior: 'instant' }); if (v2 === 'agenda' && eventoAgenda) {
+  function quitarFiltroDemo() { if (desdeWeb) { busca = ''; desdeWeb = false; } }
+  function ir(v2) { quitarFiltroDemo(); vista = v2; pintar(); scrollTo({ top: 0, behavior: 'instant' }); if (v2 === 'agenda' && eventoAgenda) {
       var evento = $('.p-grilla [data-codigo]'); eventoAgenda = '';
       if (evento) evento.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else if (v2 === 'agenda' && dia === G.hoy() && modo === 'dia') { var h = $('.p-hueco, .p-bloque'), g = $('.p-grilla'), t = G.$$('.p-horas span').filter(function (x) { return +x.textContent * 60 <= G.ahora(); }).pop(); if (h && t) { var y = t.getBoundingClientRect().top - 150; if (y > 0 && g.getBoundingClientRect().bottom > innerHeight) scrollTo({ top: y, behavior: 'instant' }); } } $('#p-main').focus({ preventScroll: true }); }
@@ -211,9 +212,12 @@
       pintar(); var h = $('#hoja'); if (h.open && h.actualizar) h.actualizar();
     });
   }
-  G.verPanel = function (si) { var p = $('#panel'); $('#mundo').hidden = si; $('.pie').hidden = si; $('#barra').hidden = si; $('.demo').hidden = si; p.hidden = !si; G.rol = si ? $('#p-rol').value : 'Web'; if (si) { cargar().then(function () { scrollTo(0, 0); }); } else { G.refrescarWeb(); scrollTo(0, 0); } };
+  G.verPanel = function (si) { var p = $('#panel'); $('#mundo').hidden = si; $('.pie').hidden = si; $('#barra').hidden = si; $('.demo').hidden = si; p.hidden = !si; G.rol = si ? $('#p-rol').value : 'Web'; if (si) {
+      G.vaciar($('#p-main')); G.vaciar($('#p-tabs'));
+      cargar().then(function () { if (p.hidden) return; scrollTo({ top: 0, behavior: 'instant' }); if (desdeWeb) $('#p-main').focus({ preventScroll: true }); });
+    } else { quitarFiltroDemo(); G.refrescarWeb(); scrollTo(0, 0); } };
   // Desde el comprobante de la demo: abre el panel justo en ese pedido.
-  G.verPedido = function (cod) { $('#p-rol').value = 'Recepción'; vista = 'pedidos'; busca = cod; try { if (location.hash !== '#panel') history.pushState(null, '', '#panel'); } catch (e) { /* vista previa cerrada */ } G.verPanel(true); };
+  G.verPedido = function (cod) { $('#p-rol').value = 'Recepción'; vista = 'pedidos'; busca = cod; desdeWeb = true; try { if (location.hash !== '#panel') history.pushState(null, '', '#panel'); } catch (e) { /* vista previa cerrada */ } G.verPanel(true); };
   G.iniciarPanel = function () {
     $('.p-logo').append(G.logo('#10CDDD', '#F238AB')); $('#p-salir').onclick = function () { busca = ''; G.verPanel(false); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* vista previa cerrada */ } }; window.addEventListener('popstate', function () { var si = location.hash === '#panel'; if (si === $('#panel').hidden) { if ($('#hoja').open) G.cerrarHoja(); G.verPanel(si); } }); $('#p-rol').onchange = function (e) { G.rol = e.target.value; if (G.rol !== 'Contenidos' && vista === 'mas') vista = 'hoy'; pintar(); };
     G.rol = 'Web';

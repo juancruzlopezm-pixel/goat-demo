@@ -29,18 +29,29 @@
   G.pared = pared;
 
   G.mural = function (cv, lata, avisar) {
-    var c = cv.getContext('2d'), pint = document.createElement('canvas'), pin = pint.getContext('2d'), mancha = document.createElement('canvas'), man = mancha.getContext('2d'), W = 0, H = 0, d = 1, info, celdas = {}, total = 1, listo = false, vista = false, mostro = false, ult = null, chorros = [], viva = false, corre = 0, brillo = -1, papel = [], base = null, NX = 14, NY = 12, sucio = false;
+    var c = cv.getContext('2d'), pint = document.createElement('canvas'), pin = pint.getContext('2d'), mancha = document.createElement('canvas'), man = mancha.getContext('2d'), W = 0, H = 0, d = 1, info, celdas = {}, total = 1, listo = false, vista = false, mostro = false, ult = null, chorros = [], viva = false, corre = 0, brillo = -1, papel = [], NX = 14, NY = 12, sucio = false;
+    // Guardamos sólo la cobertura, en proporción a la pared. No se acumulan puntos por cada pasada.
+    var mascara = document.createElement('canvas'), capa = mascara.getContext('2d');
+    mascara.width = NX * 20; mascara.height = NY * 20;
     function medir(forzar) {
       var r = cv.getBoundingClientRect(); if (!r.width || (!forzar && Math.round(r.width) === Math.round(W) && Math.round(r.height) === Math.round(H))) return;
+      if (!W && G.quieto()) listo = true;
       d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; [cv, pint].forEach(function (x) { x.width = Math.round(W * d); x.height = Math.round(H * d); }); pin.setTransform(d, 0, 0, d, 0, 0); info = pared(pin, W, H, true); total = NX * NY;
-      if (listo || G.quieto()) { entero(); listo = true; decir(); } else borrar(true);
+      ult = null; chorros = [];
+      if (listo) { entero(); decir(); return; }
+      c.setTransform(d, 0, 0, d, 0, 0); pared(c, W, H, false);
+      if (sucio) {
+        pin.globalCompositeOperation = 'destination-in'; pin.drawImage(mascara, 0, 0, W, H); entero();
+        pin.globalCompositeOperation = 'source-over'; pared(pin, W, H, true);
+      }
     }
     function decir() { var n = Object.keys(celdas).length; avisar(listo ? 1 : Math.min(0.99, n / (total * 0.86)), listo); }
-    function borrar(callado) { listo = false; celdas = {}; chorros = []; papel = []; brillo = -1; base = null; ult = null; c.setTransform(d, 0, 0, d, 0, 0); pared(c, W, H, false); if (!callado) decir(); }
+    function borrar() { listo = sucio = false; capa.clearRect(0, 0, mascara.width, mascara.height); celdas = {}; chorros = []; papel = []; brillo = -1; ult = null; c.setTransform(d, 0, 0, d, 0, 0); pared(c, W, H, false); decir(); }
     function entero() { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(pint, 0, 0); }
     /* Una nube de aerosol: un pedazo del mural pintado, con el borde esfumado y salpicaduras. */
     function nube(x, y, R) {
       var n = Math.ceil(R * 2 * d), g; if (mancha.width !== n) { mancha.width = n; mancha.height = n; } man.setTransform(1, 0, 0, 1, 0, 0); man.globalCompositeOperation = 'source-over'; man.clearRect(0, 0, n, n); man.drawImage(pint, -(x - R) * d, -(y - R) * d); man.globalCompositeOperation = 'destination-in'; g = man.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.58, 'rgba(0,0,0,.92)'); g.addColorStop(1, 'rgba(0,0,0,0)'); man.fillStyle = g; man.fillRect(0, 0, n, n);
+      capa.drawImage(mancha, (x - R) * mascara.width / W, (y - R) * mascara.height / H, 2 * R * mascara.width / W, 2 * R * mascara.height / H);
       c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(mancha, (x - R) * d, (y - R) * d); c.setTransform(d, 0, 0, d, 0, 0);
       c.save(); c.beginPath(); for (var i = 0; i < 9; i++) { var a = Math.random() * 2 * PI, l = R * (0.8 + Math.random() * 0.75), q = 0.8 + Math.random() * 2.2, px = x + Math.cos(a) * l, py = y + Math.sin(a) * l; c.moveTo(px + q, py); c.arc(px, py, q, 0, 2 * PI); } c.clip(); c.drawImage(pint, 0, 0, W, H); c.restore();
       var gx = W / NX, gy = H / NY, u, v; for (u = Math.max(0, Math.floor((x - R * 0.8) / gx)); u < NX && u * gx < x + R * 0.8; u++) for (v = Math.max(0, Math.floor((y - R * 0.8) / gy)); v < NY && v * gy < y + R * 0.8; v++) if (Math.hypot((u + 0.5) * gx - x, (v + 0.5) * gy - y) < R * 0.95) celdas[u + '/' + v] = 1;
@@ -52,7 +63,7 @@
       poner(x, y); decir(); if (Object.keys(celdas).length > total * 0.86) terminar(); despertar();
     }
     function poner(x, y) { lata.style.transform = 'translate(' + (x + 8) + 'px,' + (y - 14) + 'px)'; lata.classList.add('si'); clearTimeout(poner.t); poner.t = setTimeout(function () { lata.classList.remove('si'); }, 700); }
-    function terminar() { if (listo) return; listo = true; mostro = true; lata.classList.remove('si'); corre = 0; chorros = []; if (G.quieto()) { entero(); decir(); return; } brillo = 0; for (var i = 0; i < 90; i++) { var a = Math.random() * 2 * PI, v = 160 + Math.random() * 520; papel.push({ x: info.gx, y: info.gy - info.alto * 0.45, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 240, a: a, l: 5 + Math.random() * 8, c: ['#F238AB', '#10CDDD', '#FFC52E', '#FFFBF6', VIO][i % 5] }); } decir(); cv.dispatchEvent(new CustomEvent('pintado')); despertar(); }
+    function terminar() { if (listo) return; if (!W) medir(); if (!W || listo) return; listo = true; mostro = true; lata.classList.remove('si'); corre = 0; chorros = []; if (G.quieto() || !window.IntersectionObserver) { entero(); decir(); return; } brillo = 0; for (var i = 0; i < 90; i++) { var a = Math.random() * 2 * PI, v = 160 + Math.random() * 520; papel.push({ x: info.gx, y: info.gy - info.alto * 0.45, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 240, a: a, l: 5 + Math.random() * 8, c: ['#F238AB', '#10CDDD', '#FFC52E', '#FFFBF6', VIO][i % 5] }); } decir(); cv.dispatchEvent(new CustomEvent('pintado')); despertar(); }
     // Para que se entienda sin leer: al llegar, una lata pinta sola media cara.
     function muestra(t) { var u = t / 2.5, a = info.alto; return [info.gx + Math.sin(u * PI * 5) * a * 0.42, info.gy - a * 0.92 + u * a * 0.62]; }
     var antes = 0, tm = 0;
@@ -68,10 +79,11 @@
     function destello(k) { if (k <= 0 || k >= 1) return; var e = info.alto / G.LOGO.hc, x = info.gx + (-170 + 355 * k) * e, y = info.gy - info.alto + 352 * e, r = 96 * Math.sin(k * PI) * e; c.save(); c.translate(x, y); c.rotate(k * 1.5); c.beginPath(); for (var i = 0; i < 8; i++) { var q = i % 2 ? r * 0.2 : r, b = i * PI / 4; c[i ? 'lineTo' : 'moveTo'](Math.cos(b) * q, Math.sin(b) * q); } c.closePath(); c.fillStyle = '#FFFBF6'; c.fill(); c.restore(); }
     function despertar() { if (!viva && vista) { viva = true; antes = performance.now(); requestAnimationFrame(cuadro); } }
     function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-    cv.addEventListener('pointerdown', function (e) { corre = 0; ult = null; var p = pos(e); pintar(p[0], p[1]); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } });
-    cv.addEventListener('pointermove', function (e) { if (corre && e.pointerType === 'mouse' && !e.buttons) return; var p = pos(e); if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) pintar(p[0], p[1]); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { cv.addEventListener(n, function () { if (!corre) ult = null; }); });
-    if (window.IntersectionObserver) new IntersectionObserver(function (l) { var x = l[l.length - 1]; vista = x.isIntersecting; if (!vista) return; if (!W) medir(); if (x.intersectionRatio > 0.45 && !mostro && !G.quieto() && !listo) { mostro = true; tm = 0; ult = null; corre = 1; } despertar(); }, { threshold: [0, 0.5] }).observe(cv);
+    cv.addEventListener('pointerdown', function (e) { if (!e.isPrimary || listo) return; mostro = true; corre = 0; ult = null; var p = pos(e); pintar(p[0], p[1]); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } });
+    // De lado a lado pinta; de arriba abajo la página se mueve siempre (touch-action: pan-y). El mural ocupa casi toda la pantalla: nadie puede quedar trabado acá.
+    cv.addEventListener('pointermove', function (e) { if (!e.isPrimary) return; if (corre && e.pointerType === 'mouse' && !e.buttons) return; var p = pos(e); if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) pintar(p[0], p[1]); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { cv.addEventListener(n, function (e) { if (!e.isPrimary) return; if (!corre) ult = null; }); });
+    if (window.IntersectionObserver) new IntersectionObserver(function (l) { var x = l[l.length - 1]; vista = x.isIntersecting; if (!vista) return; if (!W) medir(); if (x.intersectionRatio > 0.45 && !sucio && !mostro && !G.quieto() && !listo) { mostro = true; tm = 0; ult = null; corre = 1; } despertar(); }, { threshold: [0, 0.5] }).observe(cv);
     // Se prepara recién cuando falta poco para llegar: así no demora la portada.
     if (window.IntersectionObserver && !G.quieto()) { var cerca = new IntersectionObserver(function (l) { if (l[l.length - 1].isIntersecting) { cerca.disconnect(); medir(); } }, { rootMargin: '900px' }); cerca.observe(cv); } else medir();
     if (window.ResizeObserver) new ResizeObserver(function () { if (W) medir(); }).observe(cv);
