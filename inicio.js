@@ -1,0 +1,1 @@
+(function () { 'use strict'; function ya() { if (G.iniciarPanel) G.iniciarPanel(); G.iniciarWeb(); } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ya); else ya(); })();
