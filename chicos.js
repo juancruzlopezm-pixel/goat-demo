@@ -130,6 +130,7 @@
       G.chico(c, 'leo', w > 700 ? w * 0.95 : w - k * 0.42, p, k * 0.95, { espejo: 1, sube: s.sube, apl: s.apl, bi: [2.3 + s.v * 0.4, 0.2], bd: [2.3 + s.v * 0.4, 0.2], pi: [0.1 + s.v * 0.4, -s.v * 0.7], pd: [0.1 + s.v * 0.4, -s.v * 0.7], feliz: s.v > 0.2 || parpadeo(t, 1), boca: 1 }, t);
     }
   };
+  G.ESC = ESC;
   /* Cada escena se mueve solo mientras se ve. */
   G.escenita = function (cv, nombre, extra) {
     var c = cv.getContext('2d'), W = 0, H = 0, d = 1, vista = false, viva = false, t = 1.1, ult = 0, tope = 2, lentos = 0; extra = extra || {};

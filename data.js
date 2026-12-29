@@ -2,7 +2,7 @@
    Cada función devuelve una promesa, igual que lo haría un servidor. */
 (function () {
   'use strict';
-  var G = window.G, CLAVE = 'goat-demo-1', memoria = null;
+  var G = window.G, CLAVE = 'goat-demo-2', memoria = null;
   G.DEPORTES = [
     { id: 'padel', nombre: 'Pádel' }, { id: 'futbol', nombre: 'Fútbol 7' }, { id: 'basquet', nombre: 'Básquet' }, { id: 'voley', nombre: 'Vóley' }, { id: 'pileta', nombre: 'Pileta' }
   ];
@@ -25,10 +25,10 @@
       v: 1, sembrado: Date.now(),
       ajustes: { retencion: 120, wa: '5492966840479', waPadel: '5492966754795', ig: 'https://www.instagram.com/goateventosrg/', direccion: 'Comisario General Juan Ángel Pirker 2845, Río Gallegos, Santa Cruz', mapa: '', titulo: '¿Qué jugamos hoy?', bajada: 'Canchas, pileta y planes para toda la familia en Río Gallegos.' },
       espacios: [
-        { id: 'padel', nombre: 'Cancha de pádel', deportes: ['padel'], dur: 60, precio: null, cupo: 1, auto: false, activo: true, horas: horas(9, 24) },
-        { id: 'futbol', nombre: 'Cancha de fútbol 7', deportes: ['futbol'], dur: 60, precio: null, cupo: 1, auto: false, activo: true, horas: horas(9, 23) },
-        { id: 'cubierta', nombre: 'Cancha cubierta', deportes: ['basquet', 'voley'], dur: 60, precio: null, cupo: 1, auto: false, activo: true, horas: horas(9, 23) },
-        { id: 'pileta', nombre: 'Pileta climatizada', deportes: ['pileta'], dur: 60, precio: null, cupo: 12, auto: false, activo: true, horas: horas(10, 21) }
+        { id: 'padel', nombre: 'Cancha de pádel', deportes: ['padel'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 24) },
+        { id: 'futbol', nombre: 'Cancha de fútbol 7', deportes: ['futbol'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 23) },
+        { id: 'cubierta', nombre: 'Cancha cubierta', deportes: ['basquet', 'voley'], dur: 60, precio: null, cupo: 1, auto: true, activo: true, horas: horas(9, 23) },
+        { id: 'pileta', nombre: 'Pileta climatizada', deportes: ['pileta'], dur: 60, precio: null, cupo: 12, auto: true, activo: true, horas: horas(10, 21) }
       ],
       // Clases y grupos que ocupan un espacio todas las semanas.
       fijos: [
@@ -62,21 +62,22 @@
     var futbol = p, mant = 540;
     while (!lugares(s, 'futbol', h, futbol, futbol + 60)) futbol += 60;
     if (!lugares(s, 'futbol', G.sumar(h, 3), mant, mant + 180)) mant = 1020;
-    t('padel', 'padel', 0, p + 60, 'confirmado'); t('padel', 'padel', 1, 1140, 'pendiente'); t('padel', 'padel', 1, 1200, 'confirmado', { origen: 'mostrador' });
-    t('futbol', 'futbol', 0, futbol, 'confirmado'); t('futbol', 'futbol', 1, 1260, 'pendiente'); t('cubierta', 'basquet', G.ahora() + 20 >= p + 60 ? 1 : 0, p + 60, 'pendiente'); t('cubierta', 'voley', 1, 1140, 'confirmado'); t('pileta', 'pileta', 1, 960, 'confirmado', { personas: 5 });
+    t('padel', 'padel', 0, p + 60, 'confirmado'); t('padel', 'padel', 1, 1140, 'confirmado'); t('padel', 'padel', 1, 1200, 'confirmado', { origen: 'mostrador' });
+    t('futbol', 'futbol', 0, futbol, 'confirmado'); t('futbol', 'futbol', 1, 1260, 'confirmado', { origen: 'whatsapp' }); t('cubierta', 'basquet', G.ahora() + 20 >= p + 60 ? 1 : 0, p + 60, 'confirmado'); t('cubierta', 'voley', 1, 1140, 'confirmado'); t('pileta', 'pileta', 1, 960, 'confirmado', { personas: 5 });
     t('cubierta', null, 2, 960, 'confirmado', { fin: 1140, tipo: 'evento', evento: 'ev1', nombre: 'Cumple de Bauti (ejemplo)', origen: 'mostrador' });
     t('futbol', null, 3, mant, 'confirmado', { fin: mant + 180, tipo: 'bloqueo', nombre: 'Mantenimiento', tel: '', origen: 'mostrador' });
     s.inscripciones.push({ id: uid(), codigo: codigo(s), act: 'campus', grupo: 'c2b', edad: 9, nombre: 'Romina (ejemplo)', tel: '2966000201', estado: 'pendiente', creado: Date.now() - 4e6 });
     s.consultas.push({ id: uid(), codigo: codigo(s), mod: 'cancha', fecha: G.sumar(h, 13 - G.dow(h)), cantidad: 18, nombre: 'Andrea (ejemplo)', tel: '2966000301', estado: 'nueva', creado: Date.now() - 7e6 });
     s.novedades = [
       { id: 'campus-verano', titulo: 'Campus de fútbol: inscripción por quincena', texto: 'Dos grupos por edad, con el profe Nicolás Gómez. De 4 a 6 años a la mañana y de 7 a 12 a la tarde. Elegí la quincena que te quede bien.', act: 'campus', desde: h, hasta: G.sumar(h, 40), estado: 'publicada', arte: 'futbol' },
-      { id: 'camp-egresados', titulo: 'GOAT Camp para 7.º grado', texto: 'Una noche de campamento para cerrar la primaria: fogón, juegos, cena, dormir en carpa y desayuno. Cada egresado se lleva su remera.', act: 'camp', desde: h, hasta: G.sumar(h, 60), estado: 'publicada', arte: 'camp' },
+      { id: 'camp-egresados', titulo: 'GOAT Camp para 7.º grado', texto: 'Una noche de campamento para cerrar la primaria: fogón, juegos, cena, dormir en carpa y desayuno. Cada egresado se lleva su remera.', act: 'camp', desde: h, hasta: G.sumar(h, 60), estado: 'borrador', arte: 'camp' },
       { id: 'borrador-padel', titulo: 'Clases de pádel con Mauro Ríos', texto: 'Individuales o en grupo, de lunes a viernes de 8 a 15 h.', act: 'clases', desde: h, hasta: G.sumar(h, 30), estado: 'borrador', arte: 'padel' }
     ];
     return s;
   }
 
   // ---------- Guardado ----------
+  try { localStorage.removeItem('goat-demo-1'); } catch (e) { /* sin permiso */ }
   function leer() {
     var s = memoria;
     if (!s) { try { s = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { s = null; } }
@@ -107,7 +108,7 @@
       return !memoria && navigator.locks ? navigator.locks.request(CLAVE, aplicar) : aplicar();
     });
   }
-  function anotar(s, que, cod) { s.historial.unshift({ cuando: Date.now(), quien: G.rol || 'Web', que: que, codigo: cod || '' }); s.historial.length = Math.min(s.historial.length, 200); }
+  function anotar(s, que, cod, quien) { s.historial.unshift({ cuando: Date.now(), quien: quien || G.rol || 'Web', que: que, codigo: cod || '' }); s.historial.length = Math.min(s.historial.length, 200); }
 
   // ---------- Reglas de la agenda ----------
   function esp(s, id) { return s.espacios.filter(function (e) { return e.id === id; })[0]; }
@@ -191,11 +192,12 @@
         if (!fechaOk(p.fecha, 30)) throw err('fecha');
         if (!franjas(s, p.deporte, p.fecha).some(function (x) { return x.espacio === e.id && x.ini === p.ini; })) throw err('fecha');
         if (lugares(s, e.id, p.fecha, p.ini, p.ini + e.dur) < (e.cupo > 1 ? n : 1)) throw err('ocupado');
-        if (s.turnos.filter(function (t) { return t.tel === q.tel && t.estado === 'pendiente'; }).length >= 3) throw err('muchos');
-        var t = { id: uid(), codigo: codigo(s), espacio: e.id, deporte: p.deporte, fecha: p.fecha, ini: p.ini, fin: p.ini + e.dur, nombre: q.nombre, tel: q.tel, personas: e.cupo > 1 ? n : 1, estado: e.auto ? 'confirmado' : 'pendiente', tipo: 'turno', origen: 'web', creado: Date.now() };
+        // Como se confirma solo, nadie puede llenar la agenda: hasta 3 turnos por venir por celular.
+        if (s.turnos.filter(function (t) { return t.tel === q.tel && t.origen !== 'mostrador' && t.tipo === 'turno' && vivo(t) && inicio(t) > Date.now(); }).length >= 3) throw err('muchos');
+        var t = { id: uid(), codigo: codigo(s), espacio: e.id, deporte: p.deporte, fecha: p.fecha, ini: p.ini, fin: p.ini + e.dur, nombre: q.nombre, tel: q.tel, personas: e.cupo > 1 ? n : 1, estado: e.auto ? 'confirmado' : 'pendiente', tipo: 'turno', origen: p.origen === 'whatsapp' ? 'whatsapp' : 'web', creado: Date.now() };
         // El lugar se guarda un rato, pero nunca más allá de la hora en que empieza.
         if (!e.auto) t.vence = Math.min(Date.now() + s.ajustes.retencion * 6e4, inicio(t));
-        s.turnos.push(t); anotar(s, 'Pidió un turno por la web', t.codigo);
+        s.turnos.push(t); anotar(s, (e.auto ? 'Reservó' : 'Pidió un turno') + (t.origen === 'whatsapp' ? ' por WhatsApp' : ' por la web'), t.codigo, t.origen === 'whatsapp' ? 'WhatsApp' : 'Web');
         var r = { codigo: t.codigo, estado: t.estado, vence: t.vence || null, retencion: s.ajustes.retencion };
         if (p.clave) s.hechos[p.clave] = r;
         return r;
@@ -226,6 +228,35 @@
         var c = { id: uid(), codigo: codigo(s), mod: p.mod, fecha: p.fecha || null, cantidad: n, colegio: String(p.colegio || '').slice(0, 80), nombre: q.nombre, tel: q.tel, estado: 'nueva', creado: Date.now() };
         s.consultas.push(c); anotar(s, 'Mandó una consulta de evento', c.codigo);
         var r = { codigo: c.codigo, estado: 'nueva' }; if (p.clave) s.hechos[p.clave] = r; return r;
+      });
+    },
+    // Lo que reservó este celular. Cada reserva se abre con su llave larga, que solo tiene quien la hizo: no hace falta ningún código.
+    mios: function (llaves) {
+      var s = leer(), h = G.hoy();
+      return pronto((llaves || []).map(function (k) {
+        var r = s.hechos[k]; if (!r) return null; var c = r.codigo;
+        var t = s.turnos.filter(function (x) { return x.codigo === c && x.tipo === 'turno'; })[0];
+        if (t) return t.fecha < h || (t.fecha === h && t.fin <= G.ahora()) ? null : { llave: k, tipo: 'turno', estado: t.estado, vence: t.vence, deporte: t.deporte, espacio: t.espacio, fecha: t.fecha, ini: t.ini, fin: t.fin, personas: t.personas };
+        var i = s.inscripciones.filter(function (x) { return x.codigo === c; })[0]; if (i) return { llave: k, tipo: 'inscripcion', estado: i.estado, nombre: s.actividades.filter(function (a) { return a.id === i.act; })[0].nombre };
+        var q = s.consultas.filter(function (x) { return x.codigo === c; })[0]; if (!q) return null;
+        var ev = q.evento && s.turnos.filter(function (x) { return x.evento === q.evento; })[0]; return { llave: k, tipo: 'consulta', mod: q.mod, estado: q.estado, fecha: ev ? ev.fecha : q.fecha, ini: ev && ev.ini };
+      }).filter(Boolean));
+    },
+    // La persona cambia o cancela lo suyo sin escribirle a nadie. El lugar se libera en el momento.
+    miTurno: function (llave, que, x) {
+      return op(function (s) {
+        var r = s.hechos[llave], t = r && s.turnos.filter(function (y) { return y.codigo === r.codigo && y.tipo === 'turno'; })[0]; if (!t) throw err('no-existe');
+        if (!vivo(t) || inicio(t) <= Date.now()) throw err('cambio');
+        var quien = t.origen === 'whatsapp' ? 'WhatsApp' : 'Web';
+        if (que === 'cancelar') { t.estado = 'cancelado'; t.porCliente = Date.now(); anotar(s, 'Canceló su turno', t.codigo, quien); }
+        else if (que === 'mover') {
+          var e = esp(s, x.espacio || t.espacio); if (!e || !e.activo || e.deportes.indexOf(t.deporte) < 0) throw err('espacio');
+          if (!fechaOk(x.fecha, 30) || !franjas(s, t.deporte, x.fecha).some(function (y) { return y.espacio === e.id && y.ini === x.ini; })) throw err('fecha');
+          if (lugares(s, e.id, x.fecha, x.ini, x.ini + e.dur, t.id) < t.personas) throw err('ocupado');
+          t.espacio = e.id; t.fecha = x.fecha; t.ini = x.ini; t.fin = x.ini + e.dur; t.movido = Date.now(); t.estado = e.auto ? 'confirmado' : 'pendiente'; if (e.auto) delete t.vence; else t.vence = Math.min(Date.now() + s.ajustes.retencion * 6e4, inicio(t));
+          anotar(s, 'Pasó su turno al ' + G.fNum(t.fecha) + ' ' + G.hhmm(t.ini), t.codigo, quien);
+        } else throw err('cambio');
+        return { estado: t.estado, vence: t.vence || null, fecha: t.fecha, ini: t.ini, fin: t.fin };
       });
     },
     estado: function (cod) {
@@ -314,12 +345,12 @@
       }
       for (var k in c) e[k] = c[k]; anotar(s, 'Cambió ' + e.nombre); }); },
     ajustes: function (c) { return op(function (s) { for (var k in c) s.ajustes[k] = c[k]; anotar(s, 'Cambió los datos del sitio'); }); },
-    reiniciar: function () { memoria = null; try { localStorage.removeItem(CLAVE); } catch (e) { /* sin permiso */ } leer(); window.dispatchEvent(new Event('goat:cambio')); return pronto(true); }
+    reiniciar: function () { memoria = null; try { localStorage.removeItem(CLAVE); localStorage.removeItem('goat-mios'); localStorage.removeItem('goat-yo'); } catch (e) { /* sin permiso */ } leer(); window.dispatchEvent(new Event('goat:cambio')); return pronto(true); }
   };
   G.MSG = {
     nombre: 'Escribí tu nombre, sin números.', tel: 'Escribí el celular con característica: 2966 y el número.', ocupado: 'Ese horario se acaba de ocupar. Elegí otro de los que siguen libres.', fecha: 'Esa fecha u horario ya no se puede reservar. Elegí otro.',
-    guardado: 'No se pudo guardar en el navegador. Revisá el espacio disponible o probá sin foto.', condiciones: 'Cambiaron los datos del turno. Tocá Cambiar el horario para revisar antes de pedirlo.', cambio: 'El pedido cambió o venció. Volvé a abrirlo para ver su estado.', duracion: 'La duración del turno supera el horario de apertura.', cupo: 'Revisá el cupo. No puede ser menor que los lugares ya tomados.',
-    muchos: 'Ya tenés 3 pedidos sin confirmar. Escribile a GOAT para seguir.', completo: 'Ese grupo se completó.', edad: 'Esa edad no entra en el grupo.', grupo: 'Elegí un grupo.', cantidad: 'Escribí una cantidad entre 1 y 400.', titulo: 'Escribí un título.', horas: 'La hora de fin tiene que ser después de la de inicio.', espacio: 'Elegí al menos un espacio.', personas: 'Escribí cuántas personas van, en números.'
+    guardado: 'No se pudo guardar en el navegador. Revisá el espacio disponible o probá sin foto.', condiciones: 'Cambiaron los datos del turno. Tocá Cambiar el horario para revisarlo antes de reservar.', cambio: 'Ese turno ya cambió o empezó. Volvé a abrirlo para ver cómo está.', duracion: 'La duración del turno supera el horario de apertura.', cupo: 'Revisá el cupo. No puede ser menor que los lugares ya tomados.',
+    muchos: 'Ese celular ya tiene 3 turnos por venir. Para sumar otro, escribile a GOAT.', completo: 'Ese grupo se completó.', edad: 'Esa edad no entra en el grupo.', grupo: 'Elegí un grupo.', cantidad: 'Escribí una cantidad entre 1 y 400.', titulo: 'Escribí un título.', horas: 'La hora de fin tiene que ser después de la de inicio.', espacio: 'Elegí al menos un espacio.', personas: 'Escribí cuántas personas van, en números.'
   };
   G.msg = function (e) { if (e && e.texto) return e.texto; return (e && G.MSG[e.code] ? G.MSG[e.code] : 'No se pudo guardar. Tus datos siguen acá: probá de nuevo.'); };
 })();
