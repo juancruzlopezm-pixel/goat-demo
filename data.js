@@ -121,7 +121,7 @@
     }, 0);
   }
   function lugares(s, eid, f, ini, fin, salvo) {
-    var e = esp(s, eid); if (!e || !e.activo) return 0;
+    var e = esp(s, eid); if (!e) return 0;
     if (fijosDe(s, eid, f).some(function (x) { return cruza(x, ini, fin); })) return 0;
     var usados = [], lleno = false;
     s.turnos.forEach(function (t) {
@@ -157,7 +157,7 @@
   function fechaOk(f, dias) { return /^\d{4}-\d\d-\d\d$/.test(f || '') && f >= G.hoy() && f <= G.sumar(G.hoy(), dias) && !isNaN(Date.parse(f)) && G.sumar(f, 0) === f; }
 
   function opcionesPanel(s, e, f, t) {
-    if (!fechaOk(f, 365) || !e || !e.activo) return [];
+    if (!fechaOk(f, 365) || !e) return [];
     var h = e.horas[G.dow(f)], d = t ? t.fin - t.ini : e.dur, out = [];
     var limite = f !== G.hoy() ? -1 : G.ahora() - (t && t.estado === 'pendiente' ? 0 : 30);
     if (h) for (var m = h[0]; m + d <= h[1]; m += e.dur) if (m > limite) out.push({ ini: m, fin: m + d, quedan: lugares(s, e.id, f, m, m + d, t && t.id) });
@@ -187,7 +187,7 @@
         var q = persona(p), e = esp(s, p.espacio), n = p.personas == null ? 1 : +p.personas;
         if (!(Number.isInteger(n) && n >= 1)) throw err('personas');
         if (!e || e.deportes.indexOf(p.deporte) < 0) throw err('espacio');
-        if (p.fin !== undefined && (p.fin !== p.ini + e.dur || p.precio !== e.precio || p.auto !== e.auto)) throw err('condiciones');
+        if (p.fin !== undefined && (p.fin !== p.ini + e.dur || p.precio !== e.precio || p.auto !== e.auto || (!e.auto && p.retencion !== undefined && p.retencion !== s.ajustes.retencion))) throw err('condiciones');
         if (!fechaOk(p.fecha, 30)) throw err('fecha');
         if (!franjas(s, p.deporte, p.fecha).some(function (x) { return x.espacio === e.id && x.ini === p.ini; })) throw err('fecha');
         if (lugares(s, e.id, p.fecha, p.ini, p.ini + e.dur) < (e.cupo > 1 ? n : 1)) throw err('ocupado');
@@ -262,7 +262,9 @@
     },
     cargar: function (p) {
       return op(function (s) {
-        var q = persona(p), e = esp(s, p.espacio), n = e.cupo > 1 ? +p.personas : 1; if (!(Number.isInteger(n) && n >= 1)) throw err('personas'); if (!fechaOk(p.fecha, 365)) throw err('fecha'); validarPanel(s, e, p.fecha, p.ini, n);
+        var q = persona(p), e = esp(s, p.espacio), n = e.cupo > 1 ? +p.personas : 1;
+        if (p.dur !== undefined && p.dur !== e.dur) throw err('condiciones');
+        if (!(Number.isInteger(n) && n >= 1)) throw err('personas'); if (!fechaOk(p.fecha, 365)) throw err('fecha'); validarPanel(s, e, p.fecha, p.ini, n);
         var t = { id: uid(), codigo: codigo(s), espacio: e.id, deporte: p.deporte || e.deportes[0], fecha: p.fecha, ini: p.ini, fin: p.ini + e.dur, nombre: q.nombre, tel: q.tel, personas: n, estado: 'confirmado', tipo: 'turno', origen: 'mostrador', creado: Date.now() };
         s.turnos.push(t); anotar(s, 'Cargó un turno de mostrador', t.codigo); return t;
       });
@@ -272,11 +274,12 @@
       return op(function (s) {
         if (!p.espacios.length) throw err('espacio'); if (!(p.fin > p.ini)) throw err('horas'); if (!fechaOk(p.fecha, 365)) throw err('fecha');
         if (p.ini < 0 || p.fin > 1440 || (p.fecha === G.hoy() && p.fin <= G.ahora())) throw err('fecha');
-        if (p.consulta && !s.consultas.some(function (c) { return c.id === p.consulta && c.estado === 'nueva'; })) throw err('cambio');
+        var consulta = p.consulta && s.consultas.filter(function (c) { return c.id === p.consulta; })[0];
+        if (p.consulta && (!consulta || consulta.estado !== 'nueva')) throw err('cambio');
         p.espacios.forEach(function (e) { var x = esp(s, e), c = s.turnos.filter(function (t) { return vivo(t) && t.espacio === e && t.fecha === p.fecha; }).concat(fijosDe(s, e, p.fecha)).filter(function (t) { return cruza(t, p.ini, p.fin); })[0]; if (c) { var er = err('ocupado'); er.texto = x.nombre + ': ya está ' + c.nombre + ', de ' + G.hhmm(c.ini) + ' a ' + G.hhmm(c.fin) + '. Cambiá la hora o sacá ese espacio.'; throw er; } });
-        var ev = uid(), cod = codigo(s);
+        var ev = uid(), cod = consulta ? consulta.codigo : codigo(s);
         p.espacios.forEach(function (e) { s.turnos.push({ id: uid(), codigo: cod, espacio: e, deporte: null, fecha: p.fecha, ini: p.ini, fin: p.fin, nombre: String(p.nombre || 'Bloqueado').slice(0, 60), tel: p.tel || '', personas: 1, estado: 'confirmado', tipo: p.tipo, evento: ev, origen: 'mostrador', creado: Date.now() }); });
-        if (p.consulta) s.consultas.forEach(function (c) { if (c.id === p.consulta) { c.estado = 'confirmada'; c.fecha = p.fecha; c.evento = ev; } });
+        if (consulta) { consulta.estado = 'confirmada'; consulta.fecha = p.fecha; consulta.evento = ev; }
         anotar(s, p.tipo === 'evento' ? 'Confirmó un evento en ' + p.espacios.length + (p.espacios.length === 1 ? ' espacio' : ' espacios') : 'Bloqueó horarios', cod); return cod;
       });
     },
@@ -290,7 +293,7 @@
         i.estado = est; anotar(s, est === 'confirmada' ? 'Confirmó la vacante' : 'Dio de baja la inscripción', i.codigo);
       });
     },
-    grupo: function (act, id, cupo) { return op(function (s) { s.actividades.forEach(function (a) { if (a.id === act) a.grupos.forEach(function (g) { if (g.id === id) { if (!Number.isInteger(cupo) || cupo > 200 || cupo < ocupados(s, g, act)) throw err('cupo'); g.cupo = cupo; anotar(s, 'Cambió el cupo de ' + a.nombre + ', ' + g.nombre); } }); }); }); },
+    grupo: function (act, id, cupo, cambio) { return op(function (s) { s.actividades.forEach(function (a) { if (a.id === act) a.grupos.forEach(function (g) { if (g.id === id) { if (cambio) cupo = g.cupo + cambio; if (!Number.isInteger(cupo) || cupo > 200 || cupo < ocupados(s, g, act)) throw err('cupo'); g.cupo = cupo; anotar(s, 'Cambió el cupo de ' + a.nombre + ', ' + g.nombre); } }); }); }); },
     novedad: function (n) {
       return op(function (s) {
         var t = String(n.titulo || '').trim(); if (t.length < 4) throw err('titulo');

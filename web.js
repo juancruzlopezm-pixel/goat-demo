@@ -54,7 +54,7 @@
   function elegirHora(foco) {
     var fichas = el('div', { class: 'fichas', role: 'group', 'aria-label': 'Deporte' }, G.DEPORTES.map(function (d) { return el('button', { type: 'button', class: 'ficha', 'aria-pressed': String(d.id === T.dep), text: d.nombre, onclick: function () { T.dep = d.id; T.franja = null; if (d.id !== dep) elegir(d.id); elegirHora(); } }); }));
     var h = G.hoy(), dias = el('div', { class: 'dias', role: 'group', 'aria-label': 'Día' }), horas = el('div', { class: 'horas', 'aria-live': 'polite' }), i; T.fecha = T.fecha || h;
-    for (i = 0; i < 15; i++) (function (f) { dias.append(el('button', { type: 'button', 'aria-pressed': String(f === T.fecha), 'aria-label': G.fLarga(f), onclick: function (e) { T.fecha = f; $$('button', dias).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); cargar(); } }, [f === h ? 'Hoy' : G.may(G.CORTOS[G.dow(f)]), el('b', { text: +f.slice(8) })])); })(G.sumar(h, i));
+    for (i = 0; i < 15; i++) (function (f) { dias.append(el('button', { type: 'button', 'aria-pressed': String(f === T.fecha), 'aria-label': G.fLarga(f), onclick: function (e) { T.fecha = f; G.vaciar(horas); $$('button', dias).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); cargar(); } }, [f === h ? 'Hoy' : G.may(G.CORTOS[G.dow(f)]), el('b', { text: +f.slice(8) })])); })(G.sumar(h, i));
     function cargar() {
       var pedido = T.fecha + T.dep; G.db.franjas(T.dep, T.fecha).then(function (l) {
         if (pedido !== T.fecha + T.dep) return; G.vaciar(horas); if (!l.some(function (x) { return x.quedan > 0; })) { horas.append(el('p', { class: 'aviso', text: (l.length ? 'Ese día está completo. ' : 'Ese día ya no quedan horarios. ') + 'Probá con el siguiente.' })); if (!l.length) return; }
@@ -76,7 +76,7 @@
     enter(enviar);
     function enviar() {
       if (b.disabled || !revisar()) return; b.disabled = true; $('span', b).textContent = 'Enviando…';
-      G.db.pedirTurno({ clave: T.clave, espacio: f.espacio, deporte: f.dep, fecha: f.fecha, ini: f.ini, fin: f.fin, precio: f.precio, auto: f.auto, personas: T.personas, nombre: quien.nombre, tel: quien.tel }).then(function (x) { if (hoja.open && b.isConnected) listoTurno(f, x); }, function (e) {
+      G.db.pedirTurno({ clave: T.clave, espacio: f.espacio, deporte: f.dep, fecha: f.fecha, ini: f.ini, fin: f.fin, precio: f.precio, auto: f.auto, retencion: r, personas: T.personas, nombre: quien.nombre, tel: quien.tel }).then(function (x) { if (hoja.open && b.isConnected) listoTurno(f, x); }, function (e) {
         if (!hoja.open || !b.isConnected) return;
         b.disabled = false; $('span', b).textContent = 'Pedir el turno'; error(avisos, e); if (e.code !== 'ocupado') return; T.clave = clave();
         G.db.franjas(f.dep, f.fecha).then(function (l) { l = l.filter(function (y) { return y.quedan > 0; }).sort(function (a, c) { return Math.abs(a.ini - f.ini) - Math.abs(c.ini - f.ini); }).slice(0, 4); if (l.length) avisos.append(el('div', { class: 'fichas' }, l.map(function (y) { return el('button', { type: 'button', class: 'ficha', text: G.hhmm(y.ini), onclick: function () { revisarSuave(); y.dep = f.dep; T.franja = y; datosTurno(); } }); }))); });
@@ -89,7 +89,7 @@
     var txt = '¡Hola, GOAT! Hice la solicitud ' + x.codigo + ' para ' + G.dep(f.dep).nombre.toLowerCase() + ' el ' + G.fLarga(f.fecha) + ' a las ' + G.hhmm(f.ini) + '. ¿Me confirman si quedó reservado?', si = x.estado === 'confirmado';
     if (si) txt = txt.replace('¿Me confirman si quedó reservado?', 'El turno figura confirmado.');
     abrir(si ? 'Turno confirmado' : 'Recibimos tu solicitud', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: G.dep(f.dep).nombre + ', ' + G.fLarga(f.fecha) + ', ' + G.hhmm(f.ini) }), el('b', { text: x.codigo }), el('small', { text: 'Guardá este código.' })]), aclara(),
-      el('p', { class: 'aviso' + (si ? ' bien' : ''), text: si ? (G.db.demo ? 'Confirmación automática de ejemplo.' : 'Te esperamos en GOAT.') : 'GOAT tiene que confirmar el turno. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' }),
+      el('p', { class: 'aviso' + (si ? ' bien' : ''), text: si ? (G.db.demo ? (f.auto ? 'Confirmación automática de ejemplo.' : 'Turno confirmado en la demostración.') : 'Te esperamos en GOAT.') : 'GOAT tiene que confirmar el turno. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' }),
       el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'turquesa', function () { whatsapp('general', txt); }, 'wa'), si ? calendario(f, x.codigo) : null, btn('Listo', 'tenue', function () { hoja.close(); })])]);
     var codigo = $('.codigo', hoja);
     hoja.actualizar = function () {
@@ -198,7 +198,7 @@
   function proximos() {
     var d = dep, n = innerWidth > 900 ? 3 : 3; $('#tab-tit').textContent = 'Próximos turnos de ' + G.dep(d).nombre.toLowerCase();
     return G.db.proximos(d, n).then(function (l) {
-      if (d !== dep) return; var igual = d + l.map(function (f) { return f.fecha + f.ini; }).join(); if (igual === mostrados) return; mostrados = igual; var c = G.vaciar($('#tab-turnos')); // si no cambió nada, no se redibuja ni se vuelve a leer en voz alta
+      if (d !== dep) return; var igual = d + G.hoy() + JSON.stringify(l); if (igual === mostrados) return; mostrados = igual; var c = G.vaciar($('#tab-turnos')); // si no cambió nada, no se redibuja ni se vuelve a leer en voz alta
       if (!l.length) { c.append(el('p', { text: 'No quedan turnos en las próximas dos semanas. Escribinos y vemos.' })); return; }
       l.forEach(function (f) { f.dep = d; c.append(el('button', { type: 'button', 'aria-label': 'Reservar ' + G.dep(d).nombre + ' ' + G.fLarga(f.fecha) + ' a las ' + G.hhmm(f.ini), onclick: function () { reservar(f); } }, [el('span', { text: G.fCorta(f.fecha) }), el('b', { text: G.hhmm(f.ini) })])); });
       if (window.gsap && !G.quieto()) gsap.fromTo($$('b', c), { rotationX: -80, opacity: 0 }, { rotationX: 0, opacity: 1, duration: 0.42, stagger: 0.05, ease: 'back.out(1.6)', clearProps: 'transform,opacity', transformPerspective: 400 });
@@ -293,5 +293,6 @@
       window.goatListo = true;
     });
   };
+  G.reiniciarWeb = function () { quien = { nombre: '', tel: '' }; filtro = ''; $('#cod').value = ''; $('#cod').oninput(); };
   G.refrescarWeb = function () { return refrescar().then(function () { if (linea) linea.medir(); if (cancha) cancha.medir(); }); };
 })();
