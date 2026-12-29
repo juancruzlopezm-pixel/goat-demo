@@ -33,6 +33,23 @@
   function valor(id) { var i = document.getElementById(id); return i ? i.value : ''; }
   function mal(id, t) { var n = document.getElementById(id + '-mal'); if (n) n.textContent = t; var i = document.getElementById(id); if (i) i.focus(); }
   function personales() { return [campo('p-nombre', 'Tu nombre', { type: 'text', autocomplete: 'name', maxlength: 60, value: quien.nombre, enterkeyhint: 'next' }), campo('p-tel', 'Tu celular', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: 20, value: quien.tel, placeholder: '2966 123456', enterkeyhint: 'send' })]; }
+  /* ---------- Privacidad: se abre desde el pie y desde cada formulario, sin perder lo escrito ---------- */
+  function cuidado() {
+    return el('button', { type: 'button', class: 'priv', text: 'Cómo cuidamos tus datos', onclick: function () {
+      var antes = Array.prototype.slice.call(dentro.childNodes), tecla = dentro.onkeydown, act = hoja.actualizar, y = dentro.scrollTop;
+      privacidad(function () { dentro.replaceChildren.apply(dentro, antes); dentro.onkeydown = tecla; hoja.actualizar = act; dentro.scrollTop = y; $('.priv', dentro).focus({ preventScroll: true }); });
+    } });
+  }
+  function privacidad(volver) {
+    function parte(t, l) { return el('div', null, [el('h3', { text: t }), el('ul', null, l.map(function (x) { return el('li', { text: x }); }))]); }
+    abrir('Cómo cuidamos tus datos', [el('div', { class: 'politica' }, [
+      G.db.demo ? parte('En esta demostración', ['Lo que escribís queda solo en este dispositivo. No se le envía a GOAT ni a nadie.', 'Usá nombres y números inventados.', 'Para borrarlo: Ver el panel, Más, Volver a los datos de ejemplo.', 'La página no usa publicidad ni mide tus visitas.']) : null,
+      G.db.demo ? el('p', { class: 'aviso', text: 'Lo que sigue es un borrador para la página real. Lo tiene que revisar y aprobar GOAT.' }) : null,
+      parte('Qué se pide', ['Tu nombre y tu celular, para responderte.', 'De los chicos, solo la edad. Los datos los carga un adulto.', 'Para eventos: la fecha, cuántos van y, si es un curso, el colegio.']),
+      parte('Para qué se usan', ['Para confirmar turnos, vacantes y eventos. No para venderlos ni para publicidad.', 'Los ve solo el personal de GOAT que atiende las reservas.', 'Si elegís escribir por WhatsApp, esa conversación sigue las reglas de WhatsApp.']),
+      parte('Tus derechos', ['Podés pedirle a GOAT ver, corregir o borrar tus datos, por WhatsApp al ' + tel(sitio.ajustes.wa) + '.', 'En Argentina los protege la Ley 25.326. El organismo de control es la Agencia de Acceso a la Información Pública.'])
+    ]), btn(volver ? 'Volver al formulario' : 'Listo', 'negro', function () { if (volver) volver(); else hoja.close(); })]);
+  }
   function revisar() { var n = valor('p-nombre').trim(), t = valor('p-tel'); quien = { nombre: n, tel: t }; if (n.length < 2 || /[<>@\/\d]/.test(n)) { mal('p-nombre', G.MSG.nombre); return false; } if (!G.tel(t)) { mal('p-tel', G.MSG.tel); return false; } return true; }
   function pasito(v, min, max, nom, alCambiar) { var b = el('b', { 'aria-live': 'polite', text: v }), m = el('button', { type: 'button', 'aria-label': 'Restar ' + nom }, [G.icono('menos')]), p = el('button', { type: 'button', 'aria-label': 'Sumar ' + nom }, [G.icono('mas')]); function pon(x) { v = Math.max(min, Math.min(max, x)); b.textContent = v; m.disabled = v <= min; p.disabled = v >= max; } m.onclick = function () { pon(v - 1); alCambiar(v); }; p.onclick = function () { pon(v + 1); alCambiar(v); }; pon(v); return el('div', { class: 'pasito' }, [m, b, p]); }
   // El enlace es público: nadie tiene que creer que reservó de verdad.
@@ -72,7 +89,7 @@
     var f = T.franja, avisos = el('div'), b = btn('Pedir el turno', 'fucsia', enviar), r = sitio.ajustes.retencion;
     T.personas = f.cupo > 1 ? Math.min(T.personas, f.quedan) : 1;
     var pers = f.cupo > 1 ? el('div', { class: 'chico-cab' }, [el('span', { text: '¿Cuántos van?' }), pasito(T.personas, 1, f.quedan, 'personas', function (v) { T.personas = v; })]) : null;
-    abrir('Tus datos', [resumen(f), el('button', { type: 'button', class: 'volver', text: 'Cambiar el horario', onclick: function () { revisarSuave(); T.fecha = f.fecha; elegirHora(); } }), pers].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin reservas reales. ' : '') + (f.auto ? 'Confirmación automática.' : 'Te guardamos el lugar ' + (Date.parse(f.fecha + 'T' + G.hhmm(f.ini) + ':00-03:00') - Date.now() < r * 6e4 ? 'hasta la hora del turno' : r % 60 ? r + ' minutos' : r === 60 ? '1 hora' : r / 60 + ' horas') + ' mientras GOAT lo confirma.') }), avisos, b]));
+    abrir('Tus datos', [resumen(f), el('button', { type: 'button', class: 'volver', text: 'Cambiar el horario', onclick: function () { revisarSuave(); T.fecha = f.fecha; elegirHora(); } }), pers].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin reservas reales. ' : '') + (f.auto ? 'Confirmación automática.' : 'Te guardamos el lugar ' + (Date.parse(f.fecha + 'T' + G.hhmm(f.ini) + ':00-03:00') - Date.now() < r * 6e4 ? 'hasta la hora del turno' : r % 60 ? r + ' minutos' : r === 60 ? '1 hora' : r / 60 + ' horas') + ' mientras GOAT lo confirma.') }), cuidado(), avisos, b]));
     enter(enviar);
     function enviar() {
       if (b.disabled || !revisar()) return; b.disabled = true; $('span', b).textContent = 'Enviando…';
@@ -90,7 +107,7 @@
     if (si) txt = txt.replace('¿Me confirman si quedó reservado?', 'El turno figura confirmado.');
     abrir(si ? 'Turno confirmado' : 'Recibimos tu solicitud', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: G.dep(f.dep).nombre + ', ' + G.fLarga(f.fecha) + ', ' + G.hhmm(f.ini) }), el('b', { text: x.codigo }), el('small', { text: 'Guardá este código.' })]), aclara(),
       el('p', { class: 'aviso' + (si ? ' bien' : ''), text: si ? (G.db.demo ? (f.auto ? 'Confirmación automática de ejemplo.' : 'Turno confirmado en la demostración.') : 'Te esperamos en GOAT.') : 'GOAT tiene que confirmar el turno. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' }),
-      el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'turquesa', function () { whatsapp('general', txt); }, 'wa'), si ? calendario(f, x.codigo) : null, btn('Listo', 'tenue', function () { hoja.close(); })])]);
+      el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'negro', function () { whatsapp('general', txt); }, 'wa'), si ? calendario(f, x.codigo) : null, btn('Listo', 'tenue', function () { hoja.close(); })])]);
     var codigo = $('.codigo', hoja);
     hoja.actualizar = function () {
       G.db.estado(x.codigo).then(function (r) {
@@ -128,7 +145,7 @@
       });
       if (chicos.length < 4) filas.append(btn('Sumar otro chico', 'tenue', function () { chicos.push(nuevo(chicos[chicos.length - 1].edad)); pintar(); }, 'mas')); $('span', b).textContent = chicos.length > 1 ? 'Pedir las ' + chicos.length + ' vacantes' : 'Pedir la vacante';
     }
-    pintar(); abrir(a.nombre, [a.falta ? el('p', { text: a.falta }) : a.profe ? el('p', { text: 'Con ' + a.profe + '.' }) : null, filas].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin vacantes reales. ' : '') + 'De los chicos pedimos solo la edad.' }), avisos, b])); enter(enviar);
+    pintar(); abrir(a.nombre, [a.falta ? el('p', { text: a.falta }) : a.profe ? el('p', { text: 'Con ' + a.profe + '.' }) : null, filas].concat(personales(), [el('p', { text: (G.db.demo ? 'Demostración sin vacantes reales. ' : '') + 'De los chicos pedimos solo la edad.' }), cuidado(), avisos, b])); enter(enviar);
     function enviar() {
       if (b.disabled) return; var falta = chicos.some(function (c) { return c.lleno && !c.espera; });
       if (falta) { G.vaciar(avisos).append(el('p', { class: 'aviso error', role: 'alert', text: 'Marcá la lista de espera o elegí otro grupo.' })); return; } if (!revisar()) return; b.disabled = true;
@@ -137,7 +154,7 @@
         if (!hoja.open || !b.isConnected) return;
         var bien = res.map(function (r, i) { return { c: pedidos[i], r: r }; });
         abrir('Recibimos el pedido', [aclara(), el('div', null, bien.map(function (x) { var g = a.grupos.filter(function (y) { return y.id === x.c.grupo; })[0]; return el('p', { class: 'resultado' }, [el('span', { text: x.c.edad + ' años' + (g ? ', ' + (g.periodo ? g.periodo + ', ' : '') + g.hora : '') + '. ' }, [el('span', { role: 'status', text: x.r.estado === 'espera' ? 'En lista de espera.' : 'Falta que GOAT confirme.' })]), el('b', { text: x.r.codigo })]); })),
-          el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'turquesa', function () { whatsapp('general', '¡Hola, GOAT! Pedí ' + (bien.length > 1 ? bien.length + ' vacantes' : 'una vacante') + ' para ' + a.nombre + ' (' + bien.map(function (x) { return x.r.codigo; }).join(', ') + '). ¿Me confirman si hay lugar?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
+          el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'negro', function () { whatsapp('general', '¡Hola, GOAT! Pedí ' + (bien.length > 1 ? bien.length + ' vacantes' : 'una vacante') + ' para ' + a.nombre + ' (' + bien.map(function (x) { return x.r.codigo; }).join(', ') + '). ¿Me confirman si hay lugar?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
         var resultados = $$('.resultado [role=status]', hoja);
         hoja.actualizar = function () {
           res.forEach(function (x, i) { G.db.estado(x.codigo).then(function (nuevo) {
@@ -155,12 +172,12 @@
   var MOD = { cancha: ['Cumple en la cancha', 'un cumple en la cancha'], acuatico: ['Cumple en la pileta', 'un cumple en la pileta'], camp: ['GOAT Camp', 'el GOAT Camp'] };
   function evento(mod) {
     var camp = mod === 'camp', k = clave(), avisos = el('div'), b = btn(camp ? 'Pedir la propuesta' : 'Consultar la fecha', 'fucsia', enviar);
-    abrir(MOD[mod][0], [camp ? campo('e-col', 'Colegio y curso', { type: 'text', maxlength: 80, placeholder: 'Escuela y división' }) : campo('e-fecha', 'Fecha que te gustaría', { type: 'date', min: G.hoy(), max: G.sumar(G.hoy(), 365) }), campo('e-cant', camp ? '¿Cuántos chicos van, más o menos?' : '¿Cuántos invitados, más o menos?', { type: 'text', inputmode: 'numeric', maxlength: 3 })].concat(personales(), [el('p', { text: G.db.demo ? 'Demostración. Esta consulta no se envía a GOAT ni reserva la fecha.' : 'La fecha no queda reservada hasta que GOAT te confirme.' }), avisos, b])); enter(enviar);
+    abrir(MOD[mod][0], [camp ? campo('e-col', 'Colegio y curso', { type: 'text', maxlength: 80, placeholder: 'Escuela y división' }) : campo('e-fecha', 'Fecha que te gustaría', { type: 'date', min: G.hoy(), max: G.sumar(G.hoy(), 365) }), campo('e-cant', camp ? '¿Cuántos chicos van, más o menos?' : '¿Cuántos invitados, más o menos?', { type: 'text', inputmode: 'numeric', maxlength: 3 })].concat(personales(), [el('p', { text: G.db.demo ? 'Demostración. Esta consulta no se envía a GOAT ni reserva la fecha.' : 'La fecha no queda reservada hasta que GOAT te confirme.' }), cuidado(), avisos, b])); enter(enviar);
     function enviar() {
       if (b.disabled) return; var f = valor('e-fecha'), n = +valor('e-cant'), col = valor('e-col').trim(); if (!camp && (!f || f < G.hoy())) return mal('e-fecha', 'Elegí una fecha de hoy en adelante.'); if (camp && col.length < 3) return mal('e-col', 'Escribí el colegio.'); if (!(Number.isInteger(n) && n >= 1 && n <= 400)) return mal('e-cant', G.MSG.cantidad); if (!revisar()) return; b.disabled = true;
       G.db.consultar({ clave: k, mod: mod, fecha: f || null, cantidad: n, colegio: col, nombre: quien.nombre, tel: quien.tel }).then(function (r) {
         if (!hoja.open || !b.isConnected) return;
-        abrir('Recibimos tu consulta', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: MOD[mod][0] + (f ? ', ' + G.fLarga(f) : '') }), el('b', { text: r.codigo }), el('small', { text: 'Guardá este código.' })]), aclara(), el('p', { class: 'aviso', text: 'La fecha todavía no está reservada.' }), el('div', { class: 'botones' }, [btn('Seguir por WhatsApp', 'turquesa', function () { whatsapp('general', '¡Hola, GOAT! Hice la consulta ' + r.codigo + ' por ' + MOD[mod][1] + (f ? ' para el ' + G.fLarga(f) : '') + ', para unas ' + n + ' personas' + (camp ? ', de ' + col : '') + '. ¿Me pasan disponibilidad?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
+        abrir('Recibimos tu consulta', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: MOD[mod][0] + (f ? ', ' + G.fLarga(f) : '') }), el('b', { text: r.codigo }), el('small', { text: 'Guardá este código.' })]), aclara(), el('p', { class: 'aviso', text: 'La fecha todavía no está reservada.' }), el('div', { class: 'botones' }, [btn('Seguir por WhatsApp', 'negro', function () { whatsapp('general', '¡Hola, GOAT! Hice la consulta ' + r.codigo + ' por ' + MOD[mod][1] + (f ? ' para el ' + G.fLarga(f) : '') + ', para unas ' + n + ' personas' + (camp ? ', de ' + col : '') + '. ¿Me pasan disponibilidad?'); }, 'wa'), btn('Listo', 'tenue', function () { hoja.close(); })])]);
         var aviso = $('.aviso', hoja), detalle = $('.codigo p', hoja);
         aviso.setAttribute('role', 'status');
         hoja.actualizar = function () {
@@ -260,8 +277,8 @@
     for (var i = 4; i <= 13; i++) $('#marcas').append(el('span', { text: i })); $$('[data-planta]').forEach(function (n) { n.append(G.planta(n.dataset.planta)); });
     var bc = el('canvas', { width: 128, height: 128 }); G.pelota(bc.getContext('2d'), 64, 64, 60, 'futbol'); $('#edad').style.setProperty('--bola', 'url(' + bc.toDataURL() + ')'); $('#edad').addEventListener('input', edades);
     document.addEventListener('click', function (e) {
-      var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-evento],[data-inscribir],[data-wa]'); if (a) { e.preventDefault(); if ($('#menu').open) $('#menu').close(); G.ir(a.getAttribute('href')); return; } if (!b) return;
-      if (b.dataset.turno !== undefined) reservar(); else if (b.dataset.evento) evento(b.dataset.evento); else if (b.dataset.inscribir) inscribir(b.dataset.inscribir); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
+      var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-evento],[data-inscribir],[data-wa],[data-privacidad]'); if (a) { e.preventDefault(); if ($('#menu').open) $('#menu').close(); G.ir(a.getAttribute('href')); return; } if (!b) return;
+      if (b.dataset.privacidad !== undefined) privacidad(); else if (b.dataset.turno !== undefined) reservar(); else if (b.dataset.evento) evento(b.dataset.evento); else if (b.dataset.inscribir) inscribir(b.dataset.inscribir); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
     });
     hoja.addEventListener('click', function (e) { if (e.target === hoja) hoja.close(); }); hoja.addEventListener('close', function () { if (hoja.open) return; hoja.actualizar = null; dentro.onkeydown = null; if (volverA && volverA.isConnected) volverA.focus({ preventScroll: true }); });
     $('#abrir-menu').onclick = function () { $('#menu').showModal(); }; $('.cerrar-menu').onclick = function () { $('#menu').close(); };
@@ -287,8 +304,8 @@
       var j = G.aro($('#aro'), function (p, t) { $('#m-racha').textContent = p.racha; $('#m-record').textContent = p.record; $('#aro-dice').textContent = t; }); $('#tirar').onclick = j.tirar; G.juego = j; G.canchaViva = cancha;
       var an = innerWidth, esp; addEventListener('resize', function () { clearTimeout(esp); esp = setTimeout(function () { if (innerWidth === an) return; an = innerWidth; cancha.medir(); estrellas(); }, 120); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { cancha.medir(); });
-      // La barra de abajo aparece al pasar la portada y se va donde ya hay un botón para lo mismo, o el teclado.
-      var barra = $('#barra'); function ver() { var h = $('.hero').getBoundingClientRect().bottom, p = $('#inicio').parentNode.getBoundingClientRect().bottom; var ar = $('.s-aro').getBoundingClientRect(); barra.classList.toggle('fuera', h > innerHeight * 0.55 || (ar.top < innerHeight * 0.6 && ar.bottom > innerHeight * 0.45) || p < innerHeight * 0.4 || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== 'range'); } addEventListener('scroll', ver, { passive: true }); document.addEventListener('focusin', ver); document.addEventListener('focusout', function () { setTimeout(ver, 60); }); ver();
+      // La barra de abajo aparece al pasar la portada y se va si ya hay otra acción a la vista, o el teclado: una sola decisión por pantalla.
+      var barra = $('#barra'); function ver() { var h = $('.hero').getBoundingClientRect().bottom, p = $('#inicio').parentNode.getBoundingClientRect().bottom; var ar = $('.s-aro').getBoundingClientRect(); var accion = $$('#mundo .sec .btn, #mundo .grupo, #mundo .nota, #mundo .espacio').some(function (n) { var r = n.getBoundingClientRect(); return r.height && r.top < innerHeight - 40 && r.bottom > innerHeight * 0.12; }); barra.classList.toggle('fuera', accion || h > innerHeight * 0.55 || (ar.top < innerHeight * 0.6 && ar.bottom > innerHeight * 0.45) || p < innerHeight * 0.4 || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== 'range'); } addEventListener('scroll', ver, { passive: true }); document.addEventListener('focusin', ver); document.addEventListener('focusout', function () { setTimeout(ver, 60); }); ver();
       try { if (location.hash.length > 1) G.ir(location.hash); } catch (e) { /* vista previa cerrada */ }
       window.goatListo = true;
     });
