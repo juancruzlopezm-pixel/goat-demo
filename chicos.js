@@ -110,11 +110,24 @@
       [[1, 50, '#FF5A2B'], [0.7, 47, NAR], [0.4, 40, '#FFE27A']].forEach(function (f, j) { var a = k * 0.42 * f[0] * (1 + sen(t * 11 + j * 2) * 0.07), l = k * 0.17 * f[0], z = sen(t * 7 + j) * 5; c.beginPath(); c.moveTo(cx - l, p - 8); c.bezierCurveTo(cx - l * 1.5, p - a * 0.55, cx - l * 0.2 + z, p - a * 0.6, cx + z, p - a - 8); c.bezierCurveTo(cx + l * 0.4 + z, p - a * 0.6, cx + l * 1.5, p - a * 0.5, cx + l, p - 8); c.closePath(); c.fillStyle = f[2]; c.fill(); });
       [[-1, 1], [1, -1]].forEach(function (q) { c.beginPath(); c.moveTo(cx - k * 0.2 * q[0], p + 3); c.lineTo(cx + k * 0.2 * q[0], p - 11); c.lineWidth = 11; c.lineCap = 'round'; c.strokeStyle = '#6E4022'; c.stroke(); }); for (i = 0; i < 9; i++) { var u = (t * 0.45 + i * 0.111) % 1; c.beginPath(); c.arc(cx + sen(i * 5 + t * 2) * 16 * (0.4 + u), p - k * 0.3 - u * h * 0.62, 2.4 * (1 - u), 0, 2 * PI); c.fillStyle = SOL; c.fill(); }
     },
-    // El que elige edad: crece de 4 a 13 y salta con cada cambio.
-    edad: function (c, w, h, t, e) {
-      var v = e.edad, f = (v - 4) / 9, al = h * (0.52 + 0.4 * f), p = h - 9, s = e.desde === undefined ? 9 : t - e.desde, j = s < 0.62 ? sen(s / 0.62 * PI) : 0, x = w * 0.6; c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = NEGRO; c.beginPath(); c.moveTo(w * 0.24, p); c.lineTo(w * 0.24, 8); c.stroke(); c.lineWidth = 4; for (var i = 0; i < 10; i++) { var y = p - h * (0.52 + 0.4 * i / 9); c.beginPath(); c.moveTo(w * 0.24, y); c.lineTo(w * 0.24 + (i % 3 ? 10 : 18), y); c.stroke(); }
-      c.setLineDash([7, 9]); c.beginPath(); c.moveTo(w * 0.24 + 4, p - al); c.lineTo(x - al * 0.1, p - al); c.strokeStyle = FUC; c.lineWidth = 5; c.stroke(); c.setLineDash([]);
-      G.chico(c, 'teo', x, p, al, { rem: TUR, kc: 1.2 - 0.32 * f, sube: j * 15, bi: [0.75 + j * 1.9, 0.25 + sen(t * 3) * 0.05], bd: [2.45 + sen(t * 6) * 0.28 * (s > 1 ? 1 : 0.4), 0.15], pi: [0.08 + j * 0.45, -j * 0.8], pd: [0.08 + j * 0.45, -j * 0.8], feliz: j > 0.1 || parpadeo(t, 0), cab: sen(t * 1.7) * 0.06 }, t);
+    // Fútbol: jueguito, de pie a cabeza.
+    jueguito: function (c, w, h, t) {
+      var k = Math.min(h * 0.38, w * 0.6), p = h * 0.68, x = w * 0.5, T = 1.15, u = (t % T) / T, v = Math.floor(t / T) % 3, r = k * 0.13, pega = Math.exp(-Math.pow((u < 0.5 ? u : u - 1) / 0.12, 2)), lado = v === 1 ? -1 : 1, bx = x + lado * k * 0.24 * (1 - 0.4 * sen(u * PI)), by = p - r - k * 0.2 - k * 0.95 * 4 * u * (1 - u);
+      G.chico(c, 'noe', x, p, k, { pd: lado > 0 ? [0.12 + pega * 0.6, -pega * 0.5] : [0.08, 0], pi: lado < 0 ? [0.12 + pega * 0.6, -pega * 0.5] : [0.08, 0], bi: [1 + sen(t * 5) * 0.2, 0.3], bd: [1 + sen(t * 5 + 1) * 0.2, 0.3], cab: lado * 0.06, mira: lado * 1.2, feliz: parpadeo(t, 0), boca: 0.9 }, t);
+      c.fillStyle = 'rgba(16,16,20,.25)'; c.beginPath(); c.ellipse(bx, p + 3, r * 0.9, r * 0.25, 0, 0, 2 * PI); c.fill(); G.pelota(c, bx, by, r, 'futbol', G.girar(G.Q0, 0.3, 0, 1, t * 5));
+    },
+    // Pileta: uno en flotador si es angosto; tres nadando si hay lugar.
+    nado: function (c, w, h, t) {
+      var solo = w < 260, k = solo ? w * 0.6 : Math.min(h * 0.56, w * 0.32, 180), ag = h * (solo ? 0.58 : 0.66), cx = w / 2, dd = Math.min(w * 0.3, 210), b = sen(t * 1.7) * 4, b2 = sen(t * 1.5 + 2) * 4;
+      if (!solo) { G.chico(c, 'mia', cx - dd, ag + k * 0.4 + b2, k * 0.9, { sinSombra: 1, bi: [1.6 + sen(t * 4) * 0.9, 0.2], bd: [1.6 + sen(t * 4 + PI) * 0.9, 0.2], cab: 0.1, feliz: parpadeo(t, 1) }, t); G.chico(c, 'teo', cx + dd, ag + k * 0.36 + b, k * 0.92, { sinSombra: 1, bi: [2.5 + sen(t * 6) * 0.2, 0.2], bd: [2.4 + sen(t * 6 + 1) * 0.2, 0.2], cab: -0.1, feliz: 1, boca: 1.1 }, t); }
+      flota(c, cx, ag + b + 3, k * 0.36, false); G.chico(c, 'bru', cx, ag + k * 0.3 + b, k * 0.94, { sinSombra: 1, bi: [2.3 + sen(t * 3) * 0.25, 0.25], bd: [1.2 + sen(t * 3 + 1) * 0.15, 0.4], incl: sen(t * 1.3) * 0.05, cab: 0.06, feliz: parpadeo(t, 0) || t % 5 < 1.6 }, t);
+      agua(c, w, h, ag, t, TUR); c.globalAlpha = 0.35; for (var i = 0; i < 4; i++) { var y = ag + 26 + i * 26, x = ((i * 137 + t * 14) % (w + 120)) - 60; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 14, y - 8, x + 28, y); c.quadraticCurveTo(x + 42, y + 8, x + 56, y); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = CREMA; c.stroke(); } c.globalAlpha = 1; flota(c, cx, ag + b + 3, k * 0.36, true);
+    },
+    // Los que pintan el mural: una con aerosol y otro que alienta.
+    pintores: function (c, w, h, t) {
+      var k = Math.min(h * 0.92, 190), p = h - 8, s = salto(t, 1.5, 12), m = G.chico(c, 'luz', w > 700 ? w * 0.52 : k * 0.4, p, k, { bd: [2.35 + sen(t * 3.4) * 0.35, 0.15], bi: [0.5, 0.4], cab: 0.1, mira: 1, feliz: parpadeo(t, 0) }, t), a = m[1], e = k / 190;
+      c.save(); c.translate(a[0], a[1] - 6 * e); c.rotate(0.2); c.beginPath(); c.roundRect(-10 * e, -24 * e, 20 * e, 38 * e, 5 * e); pinta(c, SOL, 2.4); c.beginPath(); c.roundRect(-5 * e, -33 * e, 10 * e, 9 * e, 2 * e); pinta(c, NEGRO, 2); c.restore();
+      G.chico(c, 'leo', w > 700 ? w * 0.95 : w - k * 0.42, p, k * 0.95, { espejo: 1, sube: s.sube, apl: s.apl, bi: [2.3 + s.v * 0.4, 0.2], bd: [2.3 + s.v * 0.4, 0.2], pi: [0.1 + s.v * 0.4, -s.v * 0.7], pd: [0.1 + s.v * 0.4, -s.v * 0.7], feliz: s.v > 0.2 || parpadeo(t, 1), boca: 1 }, t);
     }
   };
   /* Cada escena se mueve solo mientras se ve. */

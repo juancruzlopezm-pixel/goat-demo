@@ -212,8 +212,10 @@
     });
   }
   G.verPanel = function (si) { var p = $('#panel'); $('#mundo').hidden = si; $('.pie').hidden = si; $('#barra').hidden = si; $('.demo').hidden = si; p.hidden = !si; G.rol = si ? $('#p-rol').value : 'Web'; if (si) { cargar().then(function () { scrollTo(0, 0); }); } else { G.refrescarWeb(); scrollTo(0, 0); } };
+  // Desde el comprobante de la demo: abre el panel justo en ese pedido.
+  G.verPedido = function (cod) { $('#p-rol').value = 'Recepción'; vista = 'pedidos'; busca = cod; try { if (location.hash !== '#panel') history.pushState(null, '', '#panel'); } catch (e) { /* vista previa cerrada */ } G.verPanel(true); };
   G.iniciarPanel = function () {
-    $('.p-logo').append(G.logo('#10CDDD', '#F238AB')); $('#p-salir').onclick = function () { G.verPanel(false); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* vista previa cerrada */ } }; window.addEventListener('popstate', function () { var si = location.hash === '#panel'; if (si === $('#panel').hidden) { if ($('#hoja').open) G.cerrarHoja(); G.verPanel(si); } }); $('#p-rol').onchange = function (e) { G.rol = e.target.value; if (G.rol !== 'Contenidos' && vista === 'mas') vista = 'hoy'; pintar(); };
+    $('.p-logo').append(G.logo('#10CDDD', '#F238AB')); $('#p-salir').onclick = function () { busca = ''; G.verPanel(false); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* vista previa cerrada */ } }; window.addEventListener('popstate', function () { var si = location.hash === '#panel'; if (si === $('#panel').hidden) { if ($('#hoja').open) G.cerrarHoja(); G.verPanel(si); } }); $('#p-rol').onchange = function (e) { G.rol = e.target.value; if (G.rol !== 'Contenidos' && vista === 'mas') vista = 'hoy'; pintar(); };
     G.rol = 'Web';
     function actualizar() { if (!$('#panel').hidden && !document.hidden) cargar(); }
     window.addEventListener('goat:cambio', actualizar); window.addEventListener('pageshow', actualizar);

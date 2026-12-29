@@ -13,7 +13,7 @@
       // El aro arriba, la pelota abajo del tamaño justo para el dedo, y el piso donde da la perspectiva.
       var kh = Math.min(W * 0.6, 380, H * 0.5) / 2.5, rp = Math.max(46, Math.min(74, W * 0.13)), d0 = Z / (rp / (RB * kh) - 1), f = kh * (d0 + Z), k0 = f / d0, Hc = (0.51 * H - Y * kh + 0.8 * k0) / (k0 - kh), yh = 0.33 * H + (Y - Hc) * kh;
       C = function (x, y, z) { var k = f / (d0 + z); return [W / 2 + x * k, yh + (Hc - y) * k, k]; };
-      var s = 11, n = Math.round(W * H / 5200); function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; } conf = []; for (var i = 0; i < n; i++) conf.push([rnd() * W, rnd() * H, 10 + rnd() * 16, rnd() * PI, [FUC, TUR, SOL, VIO][Math.floor(rnd() * 4)]]);
+      var s = 11, n = Math.round(W * H / 5200); function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; } conf = []; for (var i = 0; i < n; i++) conf.push([rnd() * W, rnd() * H, 10 + rnd() * 16, rnd() * PI, [FUC, TUR, SOL, NAR][Math.floor(rnd() * 4)]]);
       if (window.Path2D && G.LOGO) palabra = new Path2D(G.LOGO.palabra); dibujar(); despertar();
     }
     function lin(a, z, w, col) { var p = C(a[0], a[1], a[2]), q = C(z[0], z[1], z[2]); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineWidth = w * (p[2] + q[2]) / 2; c.lineCap = 'round'; c.strokeStyle = col; c.stroke(); }
@@ -23,11 +23,11 @@
     }
     function dibujar() {
       if (!C) return; c.setTransform(dpr, 0, 0, dpr, 0, 0); var fondo = C(0, 0, 6.4), i, p;
-      c.fillStyle = NAR; c.fillRect(0, 0, W, fondo[1]); c.lineCap = 'round';
+      c.fillStyle = VIO; c.fillRect(0, 0, W, fondo[1]); c.lineCap = 'round';
       conf.forEach(function (f) { if (f[1] > fondo[1]) return; var dx = Math.cos(f[3]) * f[2] / 2, dy = Math.sin(f[3]) * f[2] / 2; c.beginPath(); c.moveTo(f[0] - dx, f[1] - dy); c.lineTo(f[0] + dx, f[1] + dy); c.lineWidth = 9; c.strokeStyle = f[4]; c.stroke(); });
-      if (palabra) { var an = Math.min(W * 1.02, 860), k = an / 1000, al = G.LOGO.hp * k; c.save(); c.translate(W / 2 - an / 2, fondo[1] - al - H * 0.035); c.scale(k, k); c.lineJoin = 'round'; c.lineWidth = 58; c.strokeStyle = NEGRO; c.stroke(palabra); c.fillStyle = CREMA; c.fill(palabra); c.restore(); }
-      c.fillStyle = TUR; c.fillRect(0, fondo[1], W, H - fondo[1]); c.fillStyle = 'rgba(16,16,20,.18)'; c.fillRect(0, fondo[1] - 6, W, 6);
-      c.beginPath(); [[-2.45, 0], [2.45, 0], [2.45, 5.9], [-2.45, 5.9]].forEach(function (q, i) { p = C(q[0], 0, q[1]); c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.closePath(); c.fillStyle = FUC; c.fill();
+      if (palabra) { var an = Math.min(W * 1.02, 860), k = an / 1000, al = G.LOGO.hp * k; c.save(); c.translate(W / 2 - an / 2, fondo[1] - al - H * 0.035); c.scale(k, k); c.lineJoin = 'round'; c.lineWidth = 58; c.strokeStyle = NEGRO; c.stroke(palabra); c.fillStyle = '#D3ECF2'; c.fill(palabra); c.restore(); }
+      c.fillStyle = FUC; c.fillRect(0, fondo[1], W, H - fondo[1]); c.fillStyle = 'rgba(16,16,20,.18)'; c.fillRect(0, fondo[1] - 6, W, 6);
+      c.beginPath(); [[-2.45, 0], [2.45, 0], [2.45, 5.9], [-2.45, 5.9]].forEach(function (q, i) { p = C(q[0], 0, q[1]); c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.closePath(); c.fillStyle = '#9FE3EC'; c.fill();
       lin([-2.45, 0, 0], [2.45, 0, 0], 0.09, CREMA); lin([-2.45, 0, 0], [-2.45, 0, 5.9], 0.09, CREMA); lin([2.45, 0, 0], [2.45, 0, 5.9], 0.09, CREMA); lin([-9, 0, 5.9], [9, 0, 5.9], 0.09, CREMA);
       c.beginPath(); for (i = 0; i <= 30; i++) { p = C(Math.cos(PI + i / 30 * PI) * 1.8, 0, Math.sin(PI + i / 30 * PI) * 1.3); c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); } c.lineWidth = 0.09 * C(0, 0, 0)[2]; c.strokeStyle = CREMA; c.stroke();
       var B = Z + RA + 0.14; lin([0, 0, B + 1], [0, 3.6, B + 1], 0.26, NEGRO); lin([0, 3.6, B + 1], [0, 3.5, B], 0.16, NEGRO);

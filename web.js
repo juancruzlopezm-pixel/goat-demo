@@ -1,7 +1,7 @@
 /* La web pública: portada, reservas, inscripciones, eventos, novedades y contacto. */
 (function () {
   'use strict';
-  var G = window.G, $ = G.$, $$ = G.$$, el = G.el, sitio = null, dep = 'padel', quien = { nombre: '', tel: '' }, cancha, linea, crece;
+  var G = window.G, $ = G.$, $$ = G.$$, el = G.el, sitio = null, dep = 'padel', quien = { nombre: '', tel: '' }, cancha, linea;
   function clave() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
   function btn(t, c, f, ico) { return el('button', { type: 'button', class: 'btn ' + c, onclick: f }, [ico ? G.icono(ico) : null, el('span', { text: t })]); }
 
@@ -67,22 +67,35 @@
 
   /* ---------- Reservar ---------- */
   var T = {};
-  function reservar(f) { T = { dep: f ? f.dep : dep, fecha: f ? f.fecha : null, franja: f || null, personas: 1, clave: clave() }; if (f) datosTurno(); else elegirHora(); }
-  function elegirHora(foco) {
-    var fichas = el('div', { class: 'fichas', role: 'group', 'aria-label': 'Deporte' }, G.DEPORTES.map(function (d) { return el('button', { type: 'button', class: 'ficha', 'aria-pressed': String(d.id === T.dep), text: d.nombre, onclick: function () { T.dep = d.id; T.franja = null; if (d.id !== dep) elegir(d.id); elegirHora(); } }); }));
-    var h = G.hoy(), dias = el('div', { class: 'dias', role: 'group', 'aria-label': 'Día' }), horas = el('div', { class: 'horas', 'aria-live': 'polite' }), i; T.fecha = T.fecha || h;
-    for (i = 0; i < 15; i++) (function (f) { dias.append(el('button', { type: 'button', 'aria-pressed': String(f === T.fecha), 'aria-label': G.fLarga(f), onclick: function (e) { T.fecha = f; G.vaciar(horas); $$('button', dias).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); cargar(); } }, [f === h ? 'Hoy' : G.may(G.CORTOS[G.dow(f)]), el('b', { text: +f.slice(8) })])); })(G.sumar(h, i));
+  function reservar(f) { T = { dep: f.dep, fecha: f.fecha, franja: f, personas: 1, clave: clave() }; datosTurno(); }
+  /* Días y horas: la misma pieza arma la sección de la página y la hoja de "Cambiar el horario". */
+  function agenda(st, alElegir) {
+    var h = G.hoy(), dias = el('div', { class: 'dias', role: 'group', 'aria-label': 'Día' }), horas = el('div', { class: 'horas', 'aria-live': 'polite' }), i, firma = ''; if (!st.fecha || st.fecha < h) st.fecha = h;
+    for (i = 0; i < 15; i++) (function (f) { dias.append(el('button', { type: 'button', 'aria-pressed': String(f === st.fecha), 'aria-label': G.fLarga(f), onclick: function (e) { st.fecha = f; limpiar(); $$('button', dias).forEach(function (b) { b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); cargar(); } }, [f === h ? 'Hoy' : G.may(G.CORTOS[G.dow(f)]), el('b', { text: +f.slice(8) })])); })(G.sumar(h, i));
+    function limpiar() { firma = ''; G.vaciar(horas); }
     function cargar() {
-      var pedido = T.fecha + T.dep; G.db.franjas(T.dep, T.fecha).then(function (l) {
-        if (pedido !== T.fecha + T.dep) return; G.vaciar(horas); if (!l.some(function (x) { return x.quedan > 0; })) { horas.append(el('p', { class: 'aviso', text: (l.length ? 'Ese día está completo. ' : 'Ese día ya no quedan horarios. ') + 'Probá con el siguiente.' })); if (!l.length) return; }
+      var pedido = st.fecha + st.dep; return G.db.franjas(st.dep, st.fecha).then(function (l) {
+        if (pedido !== st.fecha + st.dep) return; var nueva = pedido + JSON.stringify(l); if (nueva === firma) return; firma = nueva;
+        G.vaciar(horas); if (!l.some(function (x) { return x.quedan > 0; })) { horas.append(el('p', { class: 'aviso', text: (l.length ? 'Ese día está completo. ' : 'Ese día ya no quedan horarios. ') + 'Probá con el siguiente.' })); if (!l.length) return; }
         [['Mañana', 0, 720], ['Tarde', 720, 1140], ['Noche', 1140, 1440]].forEach(function (p) {
           var g = l.filter(function (x) { return x.ini >= p[1] && x.ini < p[2]; }); if (!g.length) return;
-          horas.append(el('div', null, [el('h3', { text: p[0] }), el('ul', null, g.map(function (x) { return el('li', null, [el('button', { type: 'button', disabled: x.quedan < 1, 'aria-label': G.hhmm(x.ini) + (x.quedan < 1 ? ', ocupado' : x.cupo > 1 ? ', quedan ' + x.quedan + ' lugares' : ', libre'), onclick: function () { T.franja = x; T.franja.dep = T.dep; datosTurno(); } }, [G.hhmm(x.ini), x.cupo > 1 && x.quedan > 0 ? el('small', { text: x.quedan === 1 ? '1 lugar' : x.quedan + ' lugares' }) : null])]); }))]));
+          horas.append(el('div', null, [el('h3', { text: p[0] }), el('ul', null, g.map(function (x) { return el('li', null, [el('button', { type: 'button', disabled: x.quedan < 1, 'aria-label': G.hhmm(x.ini) + (x.quedan < 1 ? ', ocupado' : x.cupo > 1 ? ', quedan ' + x.quedan + ' lugares' : ', libre'), onclick: function () { x.dep = st.dep; alElegir(x); } }, [G.hhmm(x.ini), x.cupo > 1 && x.quedan > 0 ? el('small', { text: x.quedan === 1 ? '1 lugar' : x.quedan + ' lugares' }) : null])]); }))]));
         });
       });
     }
-    abrir('Elegí día y hora', [fichas, dias, horas], foco); cargar();
-    hoja.actualizar = function () { if (h !== G.hoy()) { if (T.fecha < G.hoy()) T.fecha = G.hoy(); elegirHora(); } else cargar(); }; var s = $('[aria-pressed="true"]', dias); if (s && s.offsetLeft > 300) dias.scrollLeft = s.offsetLeft - 100;
+    return { dias: dias, horas: horas, cargar: cargar, limpiar: limpiar, hoy: h, correr: function () { var s = $('[aria-pressed="true"]', dias); if (s && s.offsetLeft > 300) dias.scrollLeft = s.offsetLeft - 100; } };
+  }
+  function elegirHora(foco) {
+    var fichas = el('div', { class: 'fichas', role: 'group', 'aria-label': 'Deporte' }, G.DEPORTES.map(function (d) { return el('button', { type: 'button', class: 'ficha', 'aria-pressed': String(d.id === T.dep), text: d.nombre, onclick: function () { T.dep = d.id; T.franja = null; if (d.id !== dep) elegir(d.id); elegirHora(); } }); })), a = agenda(T, function (x) { T.franja = x; datosTurno(); });
+    abrir('Elegí día y hora', [fichas, a.dias, a.horas], foco); a.cargar(); a.correr();
+    hoja.actualizar = function () { if (a.hoy !== G.hoy()) elegirHora(); else a.cargar(); };
+  }
+  /* La sección de turnos: lo más importante de la página, a la vista y sin abrir nada. */
+  var S = { dep: dep, fecha: null }, fija = null;
+  function turnos() {
+    if (!fija || fija.hoy !== G.hoy()) { fija = agenda(S, function (x) { reservar(x); }); G.vaciar($('#t-dias')).append(fija.dias); G.vaciar($('#t-horas')).append(fija.horas); }
+    $$('.deporte').forEach(function (b) { var id = b.dataset.cancha, e = sitio.espacios.filter(function (x) { return x.activo && x.deportes.indexOf(id) >= 0; })[0]; b.hidden = !e; b.setAttribute('aria-pressed', String(id === dep)); if (e) $('small', b).textContent = e.dur + ' minutos' + (e.precio ? ', ' + G.pesos(e.precio) : ''); });
+    if (S.dep !== dep) { S.dep = dep; fija.limpiar(); } $('#agenda-de').textContent = 'Horarios de ' + G.dep(dep).nombre.toLowerCase() + '. En turquesa, los libres.'; return fija.cargar();
   }
   function resumen(f) { return el('div', { class: 'marcadorcito' }, [el('p', { text: G.dep(f.dep).nombre + ', ' + G.fLarga(f.fecha) }), el('b', { text: G.hhmm(f.ini) }), el('small', { text: f.nombre + ', ' + (f.fin - f.ini) + ' minutos' + (f.precio ? ', ' + G.pesos(f.precio) : '. El precio te lo confirma GOAT') + '.' })]); }
   function datosTurno() {
@@ -107,7 +120,7 @@
     if (si) txt = txt.replace('¿Me confirman si quedó reservado?', 'El turno figura confirmado.');
     abrir(si ? 'Turno confirmado' : 'Recibimos tu solicitud', [el('div', { class: 'marcadorcito codigo' }, [el('p', { text: G.dep(f.dep).nombre + ', ' + G.fLarga(f.fecha) + ', ' + G.hhmm(f.ini) }), el('b', { text: x.codigo }), el('small', { text: 'Guardá este código.' })]), aclara(),
       el('p', { class: 'aviso' + (si ? ' bien' : ''), text: si ? (G.db.demo ? (f.auto ? 'Confirmación automática de ejemplo.' : 'Turno confirmado en la demostración.') : 'Te esperamos en GOAT.') : 'GOAT tiene que confirmar el turno. El lugar queda guardado hasta las ' + new Date(x.vence).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Rio_Gallegos' }) + '.' }),
-      el('div', { class: 'botones' }, [btn('Avisar por WhatsApp', 'negro', function () { whatsapp('general', txt); }, 'wa'), si ? calendario(f, x.codigo) : null, btn('Listo', 'tenue', function () { hoja.close(); })])]);
+      el('div', { class: 'botones' }, [G.db.demo && G.verPedido ? btn('Ver cómo le llega a GOAT', 'fucsia', function () { hoja.close(); G.verPedido(x.codigo); }) : null, btn('Avisar por WhatsApp', 'negro', function () { whatsapp('general', txt); }, 'wa'), si ? calendario(f, x.codigo) : null, btn('Listo', 'tenue', function () { hoja.close(); })])]);
     var codigo = $('.codigo', hoja);
     hoja.actualizar = function () {
       G.db.estado(x.codigo).then(function (r) {
@@ -192,7 +205,7 @@
   }
 
   /* ---------- Novedades ---------- */
-  function arte(n) { if (n.foto) return el('img', { src: n.foto, alt: n.alt || '', loading: 'lazy' }); if (n.arte === 'camp') return G.svg('svg', { viewBox: '0 0 100 120', preserveAspectRatio: 'xMidYMid slice' }, [G.svg('rect', { width: 100, height: 120, fill: '#101014' }), G.svg('path', { d: 'M10 92L50 34L90 92Z', fill: '#FF8F3F' }), G.svg('path', { d: 'M41 92L50 58L59 92Z', fill: '#FFE27A' }), G.svg('path', { d: 'M0 92H10L54 28M46 28L90 92H100', fill: 'none', stroke: '#FFC52E', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }), G.svg('path', { d: 'M18 26h.1M78 18h.1M86 48h.1M30 50h.1', stroke: '#FFFBF6', 'stroke-width': 4, 'stroke-linecap': 'round' })]); return G.planta(n.arte || 'futbol'); }
+  function arte(n) { var f = n.arte && $('[data-foto="' + n.arte + '"]'); if (n.foto || f) return el('img', { src: n.foto || f.getAttribute('src'), alt: '', loading: 'lazy' }); if (n.arte === 'camp') return G.svg('svg', { viewBox: '0 0 100 120', preserveAspectRatio: 'xMidYMid slice' }, [G.svg('rect', { width: 100, height: 120, fill: '#101014' }), G.svg('path', { d: 'M10 92L50 34L90 92Z', fill: '#FF8F3F' }), G.svg('path', { d: 'M41 92L50 58L59 92Z', fill: '#FFE27A' }), G.svg('path', { d: 'M0 92H10L54 28M46 28L90 92H100', fill: 'none', stroke: '#FFC52E', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }), G.svg('path', { d: 'M18 26h.1M78 18h.1M86 48h.1M30 50h.1', stroke: '#FFFBF6', 'stroke-width': 4, 'stroke-linecap': 'round' })]); return G.planta(n.arte || 'futbol'); }
   function accion(n) {
     var a = sitio.actividades.filter(function (x) { return x.id === n.act; })[0]; if (!a) return null; if (a.evento) return btn('Consultar por mi curso', 'negro', function () { evento('camp'); }); if (a.wa) return btn('Coordinar una clase', 'negro', function () { clases(); });
     var lleno = a.grupos.length && a.grupos.every(function (g) { return g.quedan < 1; }); return btn(lleno ? 'Anotarme en la lista de espera' : 'Pedir una vacante', 'negro', function () { var g = a.grupos.filter(function (x) { return x.quedan > 0; })[0]; inscribir(a.id, g && g.id); });
@@ -209,7 +222,7 @@
   }
   function elegir(id, e) {
     dep = id; $$('#deps button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.dep === id)); }); var r = e && e.currentTarget.getBoundingClientRect();
-    cancha.elegir(id, r ? [r.left + r.width / 2, r.top + r.height / 2] : null); if (linea) linea.repintar(); proximos();
+    cancha.elegir(id, r ? [r.left + r.width / 2, r.top + r.height / 2] : null); if (linea) linea.repintar(); proximos(); turnos();
   }
   var mostrados = '';
   function proximos() {
@@ -228,15 +241,9 @@
     P.forEach(function (p) { var gs = a.grupos.filter(function (g) { return g.periodo === p; }); c.append(el('div', { class: 'quincena' }, [el('h3', { text: p }), el('p', { text: G.may(gs[0].fechas) }), el('div', { class: 'grupos' }, gs.map(function (g) { return botonGrupo('campus', g); }))])); });
   }
   function botonGrupo(act, g, edad) { return el('button', { type: 'button', class: 'grupo' + (g.quedan < 1 ? ' lleno' : ''), onclick: function () { inscribir(act, g.id, edad); } }, [el('span', null, [el('b', { text: g.nombre }), (g.dias ? g.dias + ', ' : '') + g.hora]), el('em', { text: lugar(g) })]); }
-  function edades() {
-    var e = +$('#edad').value, l = G.vaciar($('#lista-act')); $('#edad-num').textContent = e; if (crece && e !== +crece.edad) { crece.edad = e; crece.cambia({ edad: e }); }
-    sitio.actividades.forEach(function (a) {
-      if (a.wa) return; var gs = a.grupos.filter(function (g) { return e >= g.de && e <= g.a; }); if (a.grupos.length && !gs.length) return; if (a.evento && e < 12) return;
-      if (a.id === 'campus') { var v = gs[0]; l.append(el('li', null, [el('h3', { text: a.nombre }), el('p', { class: 'cuando', text: v.nombre + ', de ' + v.hora }), el('p', { text: a.texto + ' Con ' + a.profe + '.' }), el('div', { class: 'opciones-g' }, gs.map(function (g) { return el('button', { type: 'button', class: 'grupo' + (g.quedan < 1 ? ' lleno' : ''), onclick: function () { inscribir('campus', g.id, e); } }, [el('span', null, [el('b', { text: g.periodo }), G.may(g.fechas)]), el('em', { text: lugar(g) })]); }))])); return; }
-      l.append(el('li', null, [el('h3', { text: a.nombre }), el('p', { class: 'cuando', text: a.evento ? 'Para egresados' : gs.length > 1 ? 'Entra en dos grupos: elegí el que te quede mejor' : gs.length ? gs[0].nombre : 'Edades a confirmar' }), el('p', { text: a.texto + (a.profe ? ' Con ' + a.profe + '.' : '') + (a.falta ? ' ' + a.falta : '') }),
-        gs.length ? el('div', { class: 'opciones-g' }, gs.map(function (g) { return botonGrupo(a.id, g, e); })) : btn(a.evento ? 'Consultar por mi curso' : 'Pedir una vacante', 'negro', function () { if (a.evento) evento('camp'); else inscribir(a.id, null, e); })]));
-    });
-    var c = sitio.actividades.filter(function (a) { return a.wa; })[0]; if (c) l.append(el('li', { class: 'otra' }, [el('h3', { text: c.nombre }), el('p', { class: 'cuando', text: 'Con ' + c.profe }), el('p', { text: c.texto }), btn('Coordinar una clase', 'negro', clases)]));
+  function clasesConProfe() {
+    var n = sitio.actividades.filter(function (x) { return x.id === 'natacion'; })[0], p = sitio.actividades.filter(function (x) { return x.wa; })[0], c = G.vaciar($('#g-natacion'));
+    $('#nat-tit').textContent = n.nombre; $('#nat-txt').textContent = n.texto + ' Con ' + n.profe + '.'; n.grupos.forEach(function (g) { c.append(botonGrupo('natacion', g)); }); $('#pad-tit').textContent = p.nombre; $('#pad-txt').textContent = p.texto + ' Con ' + p.profe + '.';
   }
   var filtro = '';
   function novedades() {
@@ -245,13 +252,20 @@
     [{ id: '', nombre: 'Todas' }].concat(acts).forEach(function (a) { f.append(el('button', { type: 'button', class: 'ficha', 'aria-pressed': String(a.id === filtro), text: a.nombre, onclick: function () { filtro = a.id; novedades(); } })); });
     $('#novedades').hidden = !todas.length; todas.filter(function (n) { return !filtro || n.act === filtro; }).forEach(function (n) { c.append(el('button', { type: 'button', class: 'nota', onclick: function () { novedad(n); } }, [el('span', { class: 'foto' }, [arte(n)]), el('span', null, [el('h3', { text: n.titulo }), n.hasta ? el('p', { text: 'Hasta el ' + +n.hasta.slice(8) + ' de ' + G.MESES[+n.hasta.slice(5, 7) - 1] }) : null])])); });
   }
-  function espacios() {
-    var c = G.vaciar($('#canchas')); G.DEPORTES.forEach(function (d) { var e = sitio.espacios.filter(function (x) { return x.activo && x.deportes.indexOf(d.id) >= 0; })[0]; if (!e) return; c.append(el('button', { type: 'button', class: 'espacio', onclick: function () { elegir(d.id); dep = d.id; reservar(); } }, [e.foto ? el('img', { src: e.foto, alt: '' }) : G.planta(d.id), el('div', null, [el('h3', { text: d.nombre }), el('p', { text: 'Turnos de ' + e.dur + ' minutos' + (e.precio ? ', ' + G.pesos(e.precio) : '') }), el('span', { text: 'Ver horarios' })])])); });
+  // Los videos de las canchas andan solo mientras se ven. Sin movimiento, queda la foto.
+  function videos() {
+    if (G.quieto() || !window.IntersectionObserver) return;
+    var o = new IntersectionObserver(function (l) { l.forEach(function (x) { if (x.isIntersecting) { var p = x.target.play(); if (p && p.catch) p.catch(function () { /* queda la foto */ }); } else x.target.pause(); }); }, { threshold: 0.2 }); $$('.deporte video').forEach(function (v) { v.muted = true; o.observe(v); });
+  }
+  function mural() {
+    var b = $('#mural-todo'), s = $('span', b) || b; $('#lata').append(G.svg('svg', { viewBox: '0 0 60 110' }, [G.svg('path', { d: 'M12 38h36v62a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z', fill: '#10CDDD' }), G.svg('path', { d: 'M12 58h36v26H12z', fill: '#F238AB' }), G.svg('path', { d: 'M12 38c0-9 7-13 18-13s18 4 18 13z', fill: '#FFFBF6' }), G.svg('path', { d: 'M22 25V13h16v12', fill: '#101014' }), G.svg('path', { d: 'M12 38h36v62a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM12 38c0-9 7-13 18-13s18 4 18 13', fill: 'none', stroke: '#101014', 'stroke-width': 4, 'stroke-linejoin': 'round' })]));
+    var dicho = -1; G.muralVivo = G.mural($('#pared'), $('#lata'), function (n, listo) { var p = Math.floor(n * 10) * 10; s.textContent = listo ? 'Borrar y pintar de nuevo' : 'Pintarlo entero'; if (listo ? dicho !== 'listo' : dicho !== p) { dicho = listo ? 'listo' : p; $('#mural-dice').textContent = listo ? 'Quedó. Ahora vení a verlo en persona.' : p ? 'Vas ' + p + ' %' : 'Todavía sin pintar.'; } });
+    b.onclick = G.muralVivo.todo;
   }
   function datos() {
     var a = sitio.ajustes, t = $('#t-inicio'), w = a.titulo.split(' '); G.vaciar(t); w.forEach(function (p, i) { t.append(el('span', { text: p }), i < w.length - 1 ? ' ' : ''); }); $('#bajada').textContent = a.bajada; $('#direccion').textContent = a.direccion; $('#mapa').href = a.mapa || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.direccion + ', Argentina'); $('#ig').href = a.ig; $('#n-general').textContent = tel(a.wa); $('#n-padel').textContent = tel(a.waPadel);
   }
-  function refrescar() { return G.db.sitio().then(function (s) { sitio = s; datos(); quincenas(); edades(); novedades(); espacios(); if (consultado) verEstado(); return proximos(); }); }
+  function refrescar() { return G.db.sitio().then(function (s) { sitio = s; datos(); quincenas(); clasesConProfe(); novedades(); turnos(); if (consultado) verEstado(); return proximos(); }); }
   function textoEstado(r) {
     if (!r) return 'Pedido no encontrado.';
     var E = { pendiente: 'GOAT todavía no lo confirmó.', confirmado: 'Está confirmado.', confirmada: r.tipo === 'consulta' ? 'El evento está confirmado.' : 'La vacante está confirmada.', rechazado: 'GOAT no pudo tomarlo. Elegí otro horario.', cancelado: 'Está cancelado.', cancelada: r.tipo === 'consulta' ? 'El evento está cancelado.' : 'La inscripción está dada de baja.', vencido: 'Pasó el tiempo sin confirmación y el lugar se liberó. Pedilo de nuevo.', espera: 'Está en lista de espera.', nueva: 'GOAT todavía no contestó la consulta.', cerrada: 'La consulta está cerrada.' };
@@ -274,11 +288,11 @@
   G.iniciarWeb = function () {
     hoja = $('#hoja'); dentro = $('#hoja-in'); $('.logo').append(G.logo('#10CDDD', '#F238AB')); $('.pie-logo').append(G.logo('#10CDDD', '#F238AB')); $('.cerrar-menu').append(G.icono('cerrar'));
     G.DEPORTES.forEach(function (d) { var c = el('canvas', { width: 104, height: 104, 'aria-hidden': 'true' }); $('#deps').append(el('button', { type: 'button', 'data-dep': d.id, 'aria-pressed': String(d.id === dep), onclick: function (e) { elegir(d.id, e); } }, [c, d.nombre])); G.pelota(c.getContext('2d'), 52, 52, 47, d.id); });
-    for (var i = 4; i <= 13; i++) $('#marcas').append(el('span', { text: i })); $$('[data-planta]').forEach(function (n) { n.append(G.planta(n.dataset.planta)); });
-    var bc = el('canvas', { width: 128, height: 128 }); G.pelota(bc.getContext('2d'), 64, 64, 60, 'futbol'); $('#edad').style.setProperty('--bola', 'url(' + bc.toDataURL() + ')'); $('#edad').addEventListener('input', edades);
+    $$('[data-planta]').forEach(function (n) { n.append(G.planta(n.dataset.planta)); });
+    $$('.deporte').forEach(function (b) { b.onclick = function () { elegir(b.dataset.cancha); }; }); videos();
     document.addEventListener('click', function (e) {
-      var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-evento],[data-inscribir],[data-wa],[data-privacidad]'); if (a) { e.preventDefault(); if ($('#menu').open) $('#menu').close(); G.ir(a.getAttribute('href')); return; } if (!b) return;
-      if (b.dataset.privacidad !== undefined) privacidad(); else if (b.dataset.turno !== undefined) reservar(); else if (b.dataset.evento) evento(b.dataset.evento); else if (b.dataset.inscribir) inscribir(b.dataset.inscribir); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
+      var a = e.target.closest('a[href^="#"]'), b = e.target.closest('[data-turno],[data-evento],[data-inscribir],[data-wa],[data-privacidad],[data-clase]'); if (a) { e.preventDefault(); if ($('#menu').open) $('#menu').close(); G.ir(a.getAttribute('href')); return; } if (!b) return;
+      if (b.dataset.privacidad !== undefined) privacidad(); else if (b.dataset.turno !== undefined) G.ir('#turnos'); else if (b.dataset.clase !== undefined) clases(); else if (b.dataset.evento) evento(b.dataset.evento); else if (b.dataset.inscribir) inscribir(b.dataset.inscribir); else if (b.dataset.wa === 'padel') clases(); else whatsapp('general', '¡Hola, GOAT! Quiero hacer una consulta.');
     });
     hoja.addEventListener('click', function (e) { if (e.target === hoja) hoja.close(); }); hoja.addEventListener('close', function () { if (hoja.open) return; hoja.actualizar = null; dentro.onkeydown = null; if (volverA && volverA.isConnected) volverA.focus({ preventScroll: true }); });
     $('#abrir-menu').onclick = function () { $('#menu').showModal(); }; $('.cerrar-menu').onclick = function () { $('#menu').close(); };
@@ -295,17 +309,17 @@
     setInterval(function () {
       if ($('#mundo').hidden || document.hidden) return;
       if (dia !== G.hoy()) actualizar();
-      else if (minuto !== G.ahora()) { minuto = G.ahora(); proximos(); if (hoja.open && hoja.actualizar) hoja.actualizar(); if (consultado) verEstado(); }
+      else if (minuto !== G.ahora()) { minuto = G.ahora(); proximos(); turnos(); if (hoja.open && hoja.actualizar) hoja.actualizar(); if (consultado) verEstado(); }
     }, 15000);
     return refrescar().then(function () {
       cancha = G.cancha($('#cancha'), plano); cancha.medir(); cancha.entrar(); $('#cancha').addEventListener('gol', function () { /* papelitos y nada más */ });
-      $$('[data-escena]').forEach(function (n) { G.escenita(n, n.dataset.escena); }); crece = G.escenita($('#crece'), 'edad', { edad: +$('#edad').value }); crece.edad = +$('#edad').value;
+      $$('[data-escena]').forEach(function (n) { G.escenita(n, n.dataset.escena); }); mural();
       linea = G.linea($('#mundo'), function () { return dep; }); estrellas();
       var j = G.aro($('#aro'), function (p, t) { $('#m-racha').textContent = p.racha; $('#m-record').textContent = p.record; $('#aro-dice').textContent = t; }); $('#tirar').onclick = j.tirar; G.juego = j; G.canchaViva = cancha;
       var an = innerWidth, esp; addEventListener('resize', function () { clearTimeout(esp); esp = setTimeout(function () { if (innerWidth === an) return; an = innerWidth; cancha.medir(); estrellas(); }, 120); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { cancha.medir(); });
       // La barra de abajo aparece al pasar la portada y se va si ya hay otra acción a la vista, o el teclado: una sola decisión por pantalla.
-      var barra = $('#barra'); function ver() { var h = $('.hero').getBoundingClientRect().bottom, p = $('#inicio').parentNode.getBoundingClientRect().bottom; var ar = $('.s-aro').getBoundingClientRect(); var accion = $$('#mundo .sec .btn, #mundo .grupo, #mundo .nota, #mundo .espacio').some(function (n) { var r = n.getBoundingClientRect(); return r.height && r.top < innerHeight - 40 && r.bottom > innerHeight * 0.12; }); barra.classList.toggle('fuera', accion || h > innerHeight * 0.55 || (ar.top < innerHeight * 0.6 && ar.bottom > innerHeight * 0.45) || p < innerHeight * 0.4 || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== 'range'); } addEventListener('scroll', ver, { passive: true }); document.addEventListener('focusin', ver); document.addEventListener('focusout', function () { setTimeout(ver, 60); }); ver();
+      var barra = $('#barra'); function ver() { var h = $('.hero').getBoundingClientRect().bottom, p = $('#inicio').parentNode.getBoundingClientRect().bottom; var ar = $('.s-aro').getBoundingClientRect(); var accion = $$('#mundo .sec .btn, #mundo .grupo, #mundo .nota, #mundo .deportes, #mundo .elige, #mundo .pared, #mundo .mitad').some(function (n) { var r = n.getBoundingClientRect(); return r.height && r.top < innerHeight - 40 && r.bottom > innerHeight * 0.12; }); barra.classList.toggle('fuera', accion || h > innerHeight * 0.55 || (ar.top < innerHeight * 0.6 && ar.bottom > innerHeight * 0.45) || p < innerHeight * 0.4 || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) && document.activeElement.type !== 'range'); } addEventListener('scroll', ver, { passive: true }); document.addEventListener('focusin', ver); document.addEventListener('focusout', function () { setTimeout(ver, 60); }); ver();
       try { if (location.hash.length > 1) G.ir(location.hash); } catch (e) { /* vista previa cerrada */ }
       window.goatListo = true;
     });
